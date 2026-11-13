@@ -20,6 +20,8 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        type:
+          json_format_mapper: jackson3
     show-sql: false
 
   # Flyway
