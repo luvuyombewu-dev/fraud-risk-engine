@@ -1,9 +1,10 @@
-
 package za.co.fraudrisk;
 
 import java.util.Collection;
 import java.util.Properties;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.apache.kafka.clients.admin.AdminClient;
 import org.apache.kafka.clients.admin.AdminClientConfig;
@@ -49,16 +50,52 @@ class InfrastructureConnectivityTest {
                 kafkaBootstrapServers
         );
 
+        properties.put(
+                AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG,
+                "5000"
+        );
+
+        properties.put(
+                AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG,
+                "5000"
+        );
+
         try (AdminClient adminClient = AdminClient.create(properties)) {
 
-            Collection<Node> brokers = adminClient
-                    .describeCluster()
-                    .nodes()
-                    .get(10, TimeUnit.SECONDS);
+            long deadline = System.nanoTime()
+                    + TimeUnit.SECONDS.toNanos(30);
 
-            assertFalse(
-                    brokers.isEmpty(),
-                    "Kafka returned no available brokers"
+            Throwable lastFailure = null;
+
+            while (System.nanoTime() < deadline) {
+
+                try {
+
+                    Collection<Node> brokers = adminClient
+                            .describeCluster()
+                            .nodes()
+                            .get(5, TimeUnit.SECONDS);
+
+                    if (!brokers.isEmpty()) {
+                        return;
+                    }
+
+                    lastFailure = new IllegalStateException(
+                            "Kafka returned no available brokers."
+                    );
+
+                } catch (ExecutionException | TimeoutException exception) {
+
+                    lastFailure = exception;
+                }
+
+                Thread.sleep(500);
+            }
+
+            throw new AssertionError(
+                    "Kafka did not return broker metadata within 30 seconds. "
+                            + "Bootstrap server: " + kafkaBootstrapServers,
+                    lastFailure
             );
         }
     }

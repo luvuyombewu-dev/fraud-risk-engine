@@ -87,4 +87,21 @@ From the backend directory:
 
 The initial infrastructure, database foundation, customer domain, and Customer REST API are implemented and verified.
 
-Transaction processing, risk evaluation, configurable rules, velocity checks, investigation workflows, and event-driven processing are planned development milestones.
+Risk evaluation, configurable rules, velocity checks, investigation workflows, and event-driven processing are planned development milestones.
+
+## Transaction API
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /api/v1/transactions | Create a transaction |
+| GET | /api/v1/transactions/{id} | Retrieve a transaction |
+
+### Transaction Controls
+
+- Customer association and active-customer validation.
+- Unique idempotency keys.
+- Identical retry detection.
+- Conflicting idempotency request rejection.
+- Amount and currency validation.
+- Transaction status management.
+- Sensitive instrument tokens excluded from API responses.

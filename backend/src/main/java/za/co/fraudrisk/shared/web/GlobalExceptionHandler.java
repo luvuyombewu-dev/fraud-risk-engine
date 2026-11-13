@@ -1,4 +1,3 @@
-
 package za.co.fraudrisk.shared.web;
 
 import java.util.LinkedHashMap;
@@ -6,22 +5,23 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-
 import org.springframework.web.bind.MethodArgumentNotValidException;
-
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import za.co.fraudrisk.customer.application.CustomerNotFoundException;
 import za.co.fraudrisk.customer.application.DuplicateCustomerReferenceException;
 
+import za.co.fraudrisk.transaction.application.IdempotencyKeyConflictException;
+import za.co.fraudrisk.transaction.application.InactiveCustomerException;
+import za.co.fraudrisk.transaction.application.TransactionNotFoundException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(CustomerNotFoundException.class)
     public ProblemDetail handleCustomerNotFound(
-            CustomerNotFoundException exception
-    ) {
+            CustomerNotFoundException exception) {
 
         return createProblem(
                 HttpStatus.NOT_FOUND,
@@ -30,10 +30,20 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(TransactionNotFoundException.class)
+    public ProblemDetail handleTransactionNotFound(
+            TransactionNotFoundException exception) {
+
+        return createProblem(
+                HttpStatus.NOT_FOUND,
+                "Transaction not found",
+                exception.getMessage()
+        );
+    }
+
     @ExceptionHandler(DuplicateCustomerReferenceException.class)
     public ProblemDetail handleDuplicateCustomer(
-            DuplicateCustomerReferenceException exception
-    ) {
+            DuplicateCustomerReferenceException exception) {
 
         return createProblem(
                 HttpStatus.CONFLICT,
@@ -42,22 +52,42 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(IllegalStateException.class)
-    public ProblemDetail handleInvalidState(
-            IllegalStateException exception
-    ) {
+    @ExceptionHandler(IdempotencyKeyConflictException.class)
+    public ProblemDetail handleIdempotencyConflict(
+            IdempotencyKeyConflictException exception) {
 
         return createProblem(
                 HttpStatus.CONFLICT,
-                "Invalid customer state",
+                "Idempotency key conflict",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(InactiveCustomerException.class)
+    public ProblemDetail handleInactiveCustomer(
+            InactiveCustomerException exception) {
+
+        return createProblem(
+                HttpStatus.CONFLICT,
+                "Inactive customer",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ProblemDetail handleInvalidState(
+            IllegalStateException exception) {
+
+        return createProblem(
+                HttpStatus.CONFLICT,
+                "Invalid state transition",
                 exception.getMessage()
         );
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgument(
-            IllegalArgumentException exception
-    ) {
+            IllegalArgumentException exception) {
 
         return createProblem(
                 HttpStatus.BAD_REQUEST,
@@ -68,8 +98,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidationErrors(
-            MethodArgumentNotValidException exception
-    ) {
+            MethodArgumentNotValidException exception) {
 
         Map<String, String> errors = new LinkedHashMap<>();
 
@@ -96,8 +125,7 @@ public class GlobalExceptionHandler {
     private ProblemDetail createProblem(
             HttpStatus status,
             String title,
-            String detail
-    ) {
+            String detail) {
 
         ProblemDetail problem =
                 ProblemDetail.forStatusAndDetail(status, detail);
