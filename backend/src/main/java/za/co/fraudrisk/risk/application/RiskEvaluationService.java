@@ -1,0 +1,196 @@
+package za.co.fraudrisk.risk.application;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
+
+import za.co.fraudrisk.risk.domain.RiskDecision;
+import za.co.fraudrisk.risk.domain.RiskRule;
+import za.co.fraudrisk.risk.domain.RiskRuleMatch;
+import za.co.fraudrisk.risk.domain.RuleSetStatus;
+import za.co.fraudrisk.risk.domain.RuleSetVersion;
+import za.co.fraudrisk.risk.infrastructure.RiskDecisionRepository;
+import za.co.fraudrisk.risk.infrastructure.RiskRuleMatchRepository;
+import za.co.fraudrisk.risk.infrastructure.RiskRuleRepository;
+import za.co.fraudrisk.risk.infrastructure.RuleSetVersionRepository;
+import za.co.fraudrisk.transaction.application.TransactionNotFoundException;
+import za.co.fraudrisk.transaction.domain.Transaction;
+import za.co.fraudrisk.transaction.domain.TransactionStatus;
+import za.co.fraudrisk.transaction.infrastructure.TransactionRepository;
+
+@Service
+public class RiskEvaluationService {
+
+    private static final String SCORING_METHOD = "SUM_CAPPED_AT_100";
+
+    private final TransactionRepository transactionRepository;
+    private final RuleSetVersionRepository ruleSetVersionRepository;
+    private final RiskRuleRepository riskRuleRepository;
+    private final RiskDecisionRepository riskDecisionRepository;
+    private final RiskRuleMatchRepository riskRuleMatchRepository;
+    private final RiskRuleEvaluator riskRuleEvaluator;
+    private final RiskScoringPolicy riskScoringPolicy;
+
+    public RiskEvaluationService(
+            TransactionRepository transactionRepository,
+            RuleSetVersionRepository ruleSetVersionRepository,
+            RiskRuleRepository riskRuleRepository,
+            RiskDecisionRepository riskDecisionRepository,
+            RiskRuleMatchRepository riskRuleMatchRepository,
+            RiskRuleEvaluator riskRuleEvaluator,
+            RiskScoringPolicy riskScoringPolicy) {
+
+        this.transactionRepository = transactionRepository;
+        this.ruleSetVersionRepository = ruleSetVersionRepository;
+        this.riskRuleRepository = riskRuleRepository;
+        this.riskDecisionRepository = riskDecisionRepository;
+        this.riskRuleMatchRepository = riskRuleMatchRepository;
+        this.riskRuleEvaluator = riskRuleEvaluator;
+        this.riskScoringPolicy = riskScoringPolicy;
+    }
+
+    @Transactional
+    public RiskEvaluationReceipt evaluate(UUID transactionId) {
+
+        Transaction transaction = transactionRepository
+                .findByIdForUpdate(transactionId)
+                .orElseThrow(() ->
+                        new TransactionNotFoundException(transactionId));
+
+        if (transaction.getStatus() != TransactionStatus.RECEIVED) {
+            throw new TransactionAlreadyEvaluatedException(
+                    transactionId,
+                    transaction.getStatus()
+            );
+        }
+
+        RuleSetVersion ruleSet = ruleSetVersionRepository
+                .findFirstByStatusOrderByVersionNumberDesc(
+                        RuleSetStatus.PUBLISHED)
+                .orElseThrow(NoPublishedRuleSetException::new);
+
+        List<RiskRule> rules = riskRuleRepository
+                .findByRuleSetVersionAndEnabledTrueOrderByRuleCodeAsc(ruleSet);
+
+        if (rules.isEmpty()) {
+            throw new NoEnabledRiskRulesException(
+                    ruleSet.getVersionNumber());
+        }
+
+        RiskEvaluationResult evaluation = riskRuleEvaluator.evaluate(
+                transaction,
+                rules
+        );
+
+        int decisionSequence = nextDecisionSequence(transactionId);
+
+        ObjectNode explanation = createDecisionExplanation(
+                ruleSet,
+                evaluation
+        );
+
+        RiskDecision decision = new RiskDecision(
+                transaction,
+                decisionSequence,
+                ruleSet,
+                evaluation.riskScore(),
+                evaluation.outcome(),
+                explanation
+        );
+
+        riskDecisionRepository.saveAndFlush(decision);
+
+        List<RiskRuleMatch> matches = evaluation.matchedRules()
+                .stream()
+                .map(match -> new RiskRuleMatch(
+                        decision,
+                        match.rule(),
+                        match.pointsAwarded(),
+                        match.explanation()
+                ))
+                .toList();
+
+        riskRuleMatchRepository.saveAll(matches);
+        riskRuleMatchRepository.flush();
+
+        transaction.markEvaluated();
+        transactionRepository.saveAndFlush(transaction);
+
+        List<MatchedRuleReceipt> matchedRuleReceipts =
+                evaluation.matchedRules()
+                        .stream()
+                        .map(match -> new MatchedRuleReceipt(
+                                match.rule().getRuleCode(),
+                                match.pointsAwarded(),
+                                match.explanation()
+                        ))
+                        .toList();
+
+        return new RiskEvaluationReceipt(
+                decision.getRiskDecisionId(),
+                transaction.getTransactionId(),
+                decision.getDecisionSequence(),
+                ruleSet.getRuleSetVersionId(),
+                ruleSet.getVersionNumber(),
+                decision.getRiskScore(),
+                decision.getOutcome(),
+                decision.getEvaluatedAt(),
+                matchedRuleReceipts
+        );
+    }
+
+    private int nextDecisionSequence(UUID transactionId) {
+
+        int previousSequence = riskDecisionRepository
+                .findFirstByTransaction_TransactionIdOrderByDecisionSequenceDesc(
+                        transactionId)
+                .map(decision -> decision.getDecisionSequence())
+                .orElse(0);
+
+        return Math.addExact(previousSequence, 1);
+    }
+
+    private ObjectNode createDecisionExplanation(
+            RuleSetVersion ruleSet,
+            RiskEvaluationResult evaluation) {
+
+        ObjectNode explanation = JsonNodeFactory.instance.objectNode();
+
+        explanation.put(
+                "summary",
+                evaluation.matchedRules().isEmpty()
+                        ? "No configured risk rules matched the transaction."
+                        : evaluation.matchedRules().size()
+                                + " risk rule(s) matched the transaction."
+        );
+
+        explanation.put("ruleSetVersion", ruleSet.getVersionNumber());
+        explanation.put("scoringMethod", SCORING_METHOD);
+        explanation.put("riskScore", evaluation.riskScore());
+        explanation.put("outcome", evaluation.outcome().name());
+        explanation.put(
+                "reviewThreshold",
+                riskScoringPolicy.getReviewThreshold()
+        );
+        explanation.put(
+                "blockThreshold",
+                riskScoringPolicy.getBlockThreshold()
+        );
+        explanation.put(
+                "matchedRuleCount",
+                evaluation.matchedRules().size()
+        );
+
+        var matchedRuleCodes = explanation.putArray("matchedRuleCodes");
+
+        evaluation.matchedRules().forEach(match ->
+                matchedRuleCodes.add(match.rule().getRuleCode()));
+
+        return explanation;
+    }
+}

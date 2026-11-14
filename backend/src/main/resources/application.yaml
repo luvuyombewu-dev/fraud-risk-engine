@@ -65,3 +65,8 @@ logging:
       pageable:
         default-page-size: 20
         max-page-size: 100
+# Fraud risk evaluation
+fraud-risk:
+  scoring:
+    review-threshold: ${FRAUD_RISK_REVIEW_THRESHOLD:30}
+    block-threshold: ${FRAUD_RISK_BLOCK_THRESHOLD:70}

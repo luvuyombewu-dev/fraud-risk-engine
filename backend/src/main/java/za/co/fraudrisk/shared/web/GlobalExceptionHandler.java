@@ -11,7 +11,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import za.co.fraudrisk.customer.application.CustomerNotFoundException;
 import za.co.fraudrisk.customer.application.DuplicateCustomerReferenceException;
-
+import za.co.fraudrisk.risk.application.InvalidRiskRuleException;
+import za.co.fraudrisk.risk.application.NoEnabledRiskRulesException;
+import za.co.fraudrisk.risk.application.NoPublishedRuleSetException;
+import za.co.fraudrisk.risk.application.TransactionAlreadyEvaluatedException;
 import za.co.fraudrisk.transaction.application.IdempotencyKeyConflictException;
 import za.co.fraudrisk.transaction.application.InactiveCustomerException;
 import za.co.fraudrisk.transaction.application.TransactionNotFoundException;
@@ -71,6 +74,32 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 "Inactive customer",
                 exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(TransactionAlreadyEvaluatedException.class)
+    public ProblemDetail handleAlreadyEvaluated(
+            TransactionAlreadyEvaluatedException exception) {
+
+        return createProblem(
+                HttpStatus.CONFLICT,
+                "Transaction cannot be evaluated",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler({
+            NoPublishedRuleSetException.class,
+            NoEnabledRiskRulesException.class,
+            InvalidRiskRuleException.class
+    })
+    public ProblemDetail handleRiskConfigurationUnavailable(
+            RuntimeException exception) {
+
+        return createProblem(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Risk evaluation unavailable",
+                "The published risk configuration cannot currently be evaluated."
         );
     }
 
