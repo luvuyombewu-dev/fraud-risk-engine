@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import za.co.fraudrisk.customer.application.CustomerNotFoundException;
 import za.co.fraudrisk.customer.application.DuplicateCustomerReferenceException;
 import za.co.fraudrisk.risk.application.InvalidRiskRuleException;
+import za.co.fraudrisk.risk.application.RuleSetVersionNotFoundException;
 import za.co.fraudrisk.risk.application.NoEnabledRiskRulesException;
 import za.co.fraudrisk.risk.application.NoPublishedRuleSetException;
 import za.co.fraudrisk.risk.application.TransactionAlreadyEvaluatedException;
@@ -149,6 +150,17 @@ public class GlobalExceptionHandler {
         problem.setProperty("errors", errors);
 
         return problem;
+    }
+
+    @ExceptionHandler(RuleSetVersionNotFoundException.class)
+    public ProblemDetail handleRuleSetVersionNotFound(
+            RuleSetVersionNotFoundException exception) {
+
+        return createProblem(
+                HttpStatus.NOT_FOUND,
+                "Rule-set version not found",
+                exception.getMessage()
+        );
     }
 
     private ProblemDetail createProblem(
