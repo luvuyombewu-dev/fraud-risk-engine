@@ -11,10 +11,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import za.co.fraudrisk.customer.application.CustomerNotFoundException;
 import za.co.fraudrisk.customer.application.DuplicateCustomerReferenceException;
+import za.co.fraudrisk.risk.application.DuplicateRiskRuleCodeException;
 import za.co.fraudrisk.risk.application.InvalidRiskRuleException;
-import za.co.fraudrisk.risk.application.RuleSetVersionNotFoundException;
 import za.co.fraudrisk.risk.application.NoEnabledRiskRulesException;
 import za.co.fraudrisk.risk.application.NoPublishedRuleSetException;
+import za.co.fraudrisk.risk.application.RiskRuleNotFoundException;
+import za.co.fraudrisk.risk.application.RuleSetVersionNotFoundException;
 import za.co.fraudrisk.risk.application.TransactionAlreadyEvaluatedException;
 import za.co.fraudrisk.transaction.application.IdempotencyKeyConflictException;
 import za.co.fraudrisk.transaction.application.InactiveCustomerException;
@@ -132,14 +134,14 @@ public class GlobalExceptionHandler {
 
         Map<String, String> errors = new LinkedHashMap<>();
 
-        exception.getBindingResult().getFieldErrors().forEach(error ->
-                errors.putIfAbsent(
+        exception.getBindingResult()
+                .getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(
                         error.getField(),
                         error.getDefaultMessage() == null
                                 ? "Invalid value."
                                 : error.getDefaultMessage()
-                )
-        );
+                ));
 
         ProblemDetail problem = createProblem(
                 HttpStatus.BAD_REQUEST,
@@ -159,6 +161,28 @@ public class GlobalExceptionHandler {
         return createProblem(
                 HttpStatus.NOT_FOUND,
                 "Rule-set version not found",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(RiskRuleNotFoundException.class)
+    public ProblemDetail handleRiskRuleNotFound(
+            RiskRuleNotFoundException exception) {
+
+        return createProblem(
+                HttpStatus.NOT_FOUND,
+                "Risk rule not found",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(DuplicateRiskRuleCodeException.class)
+    public ProblemDetail handleDuplicateRiskRuleCode(
+            DuplicateRiskRuleCodeException exception) {
+
+        return createProblem(
+                HttpStatus.CONFLICT,
+                "Duplicate risk rule code",
                 exception.getMessage()
         );
     }

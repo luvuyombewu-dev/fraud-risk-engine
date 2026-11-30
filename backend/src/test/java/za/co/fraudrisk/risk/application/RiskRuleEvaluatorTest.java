@@ -1,3 +1,4 @@
+
 package za.co.fraudrisk.risk.application;
 
 import java.math.BigDecimal;
@@ -429,6 +430,41 @@ class RiskRuleEvaluatorTest {
 
         assertEquals(80, blockResult.riskScore());
         assertEquals(RiskOutcome.BLOCK, blockResult.outcome());
+    }
+
+    // Condition configuration validation tests
+
+    @Test
+    void validatesSupportedConditionConfiguration() {
+
+        evaluator.validateCondition(
+                amountCondition("GT", "1000"),
+                "HIGH_AMOUNT"
+        );
+    }
+
+    @Test
+    void rejectsUnsupportedConditionDuringConfigurationValidation() {
+
+        assertThrows(
+                InvalidRiskRuleException.class,
+                () -> evaluator.validateCondition(
+                        stringCondition("accountNumber", "EQ", "12345"),
+                        "INVALID_FIELD"
+                )
+        );
+    }
+
+    @Test
+    void rejectsUnsupportedOperatorDuringConfigurationValidation() {
+
+        assertThrows(
+                InvalidRiskRuleException.class,
+                () -> evaluator.validateCondition(
+                        amountCondition("BETWEEN", "1000"),
+                        "INVALID_OPERATOR"
+                )
+        );
     }
 
     private RuleSetVersion draftVersion() {

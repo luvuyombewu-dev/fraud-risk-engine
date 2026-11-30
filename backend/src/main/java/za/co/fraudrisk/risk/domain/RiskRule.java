@@ -70,41 +70,37 @@ public class RiskRule {
 
         this.ruleSetVersion = Objects.requireNonNull(
                 ruleSetVersion,
-                "Rule set version is required.");
+                "Rule set version is required."
+        );
 
-        if (ruleSetVersion.getStatus() != RuleSetStatus.DRAFT) {
-            throw new IllegalStateException(
-                    "Rules can only be added to draft rule sets.");
-        }
+        ensureDraftRuleSet();
 
-        if (ruleCode == null
-                || !ruleCode.matches("[A-Z0-9_]{1,64}")) {
-            throw new IllegalArgumentException(
-                    "Rule code must contain uppercase letters, numbers or underscores.");
-        }
-
-        if (name == null || name.isBlank() || name.length() > 120) {
-            throw new IllegalArgumentException(
-                    "Rule name is required and cannot exceed 120 characters.");
-        }
-
-        if (conditionConfig == null || !conditionConfig.isObject()) {
-            throw new IllegalArgumentException(
-                    "Rule condition configuration must be a JSON object.");
-        }
-
-        if (score < 0 || score > 100) {
-            throw new IllegalArgumentException(
-                    "Rule score must be between 0 and 100.");
-        }
-
-        this.ruleCode = ruleCode;
-        this.name = name;
-        this.description = description;
-        this.conditionConfig = conditionConfig.deepCopy();
-        this.score = score;
+        this.ruleCode = validateRuleCode(ruleCode);
+        this.name = normalizeName(name);
+        this.description = normalizeDescription(description);
+        this.conditionConfig = copyConditionConfig(conditionConfig);
+        this.score = validateScore(score);
         this.enabled = enabled;
         this.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    public void updateConfiguration(
+            String name,
+            String description,
+            JsonNode conditionConfig,
+            int score) {
+
+        ensureDraftRuleSet();
+
+        String validatedName = normalizeName(name);
+        String validatedDescription = normalizeDescription(description);
+        JsonNode validatedConditionConfig = copyConditionConfig(conditionConfig);
+        int validatedScore = validateScore(score);
+
+        this.name = validatedName;
+        this.description = validatedDescription;
+        this.conditionConfig = validatedConditionConfig;
+        this.score = validatedScore;
     }
 
     public void enable() {
@@ -121,8 +117,74 @@ public class RiskRule {
 
         if (ruleSetVersion.getStatus() != RuleSetStatus.DRAFT) {
             throw new IllegalStateException(
-                    "Published or retired rule sets cannot be modified.");
+                    "Published or retired rule sets cannot be modified."
+            );
         }
+    }
+
+    private String validateRuleCode(String ruleCode) {
+
+        if (ruleCode == null
+                || !ruleCode.matches("[A-Z0-9_]{1,64}")) {
+
+            throw new IllegalArgumentException(
+                    "Rule code must contain uppercase letters, numbers or underscores."
+            );
+        }
+
+        return ruleCode;
+    }
+
+    private String normalizeName(String name) {
+
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Rule name is required."
+            );
+        }
+
+        String normalized = name.strip();
+
+        if (normalized.length() > 120) {
+            throw new IllegalArgumentException(
+                    "Rule name cannot exceed 120 characters."
+            );
+        }
+
+        return normalized;
+    }
+
+    private String normalizeDescription(String description) {
+
+        if (description == null) {
+            return null;
+        }
+
+        String normalized = description.strip();
+
+        return normalized.isEmpty() ? null : normalized;
+    }
+
+    private JsonNode copyConditionConfig(JsonNode conditionConfig) {
+
+        if (conditionConfig == null || !conditionConfig.isObject()) {
+            throw new IllegalArgumentException(
+                    "Rule condition configuration must be a JSON object."
+            );
+        }
+
+        return conditionConfig.deepCopy();
+    }
+
+    private int validateScore(int score) {
+
+        if (score < 0 || score > 100) {
+            throw new IllegalArgumentException(
+                    "Rule score must be between 0 and 100."
+            );
+        }
+
+        return score;
     }
 
     public UUID getRiskRuleId() {
