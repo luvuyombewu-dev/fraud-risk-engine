@@ -121,10 +121,11 @@ Backend base URL: http://localhost:8081
 
 ### Administrator API
 
-Administrator routes require an authenticated user with the `RISK_ADMIN` role. HTTP Basic credentials are configured using environment variables; mutating requests also require a CSRF token.
+Administrator routes require an authenticated user with the `RISK_ADMIN` role. HTTP Basic credentials are configured using environment variables. Mutating administrator requests also require a CSRF token. Obtain one from `GET /api/v1/csrf`; the endpoint returns the token and sets the `XSRF-TOKEN` cookie. Send that cookie with the `X-XSRF-TOKEN` request header on each mutating request.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
+| GET | `/api/v1/csrf` | Obtain a CSRF token and cookie for API clients |
 | POST | `/api/v1/admin/risk-rule-sets` | Create a draft version |
 | GET | `/api/v1/admin/risk-rule-sets` | List versions |
 | GET | `/api/v1/admin/risk-rule-sets/{id}` | Retrieve a version |
