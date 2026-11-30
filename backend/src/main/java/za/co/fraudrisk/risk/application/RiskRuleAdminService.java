@@ -43,7 +43,7 @@ public class RiskRuleAdminService {
             CreateRiskRuleRequest request) {
 
         RuleSetVersion ruleSetVersion =
-                findRuleSetVersion(ruleSetVersionId);
+                findRuleSetVersionForUpdate(ruleSetVersionId);
 
         ensureDraft(ruleSetVersion);
 
@@ -109,7 +109,7 @@ public class RiskRuleAdminService {
             UpdateRiskRuleRequest request) {
 
         RuleSetVersion ruleSetVersion =
-                findRuleSetVersion(ruleSetVersionId);
+                findRuleSetVersionForUpdate(ruleSetVersionId);
 
         ensureDraft(ruleSetVersion);
 
@@ -143,7 +143,7 @@ public class RiskRuleAdminService {
             UpdateRiskRuleEnabledRequest request) {
 
         RuleSetVersion ruleSetVersion =
-                findRuleSetVersion(ruleSetVersionId);
+                findRuleSetVersionForUpdate(ruleSetVersionId);
 
         ensureDraft(ruleSetVersion);
 
@@ -220,6 +220,17 @@ public class RiskRuleAdminService {
                     exception
             );
         }
+    }
+
+    private RuleSetVersion findRuleSetVersionForUpdate(
+            UUID ruleSetVersionId) {
+
+        return ruleSetVersionRepository.findByIdForUpdate(ruleSetVersionId)
+                .orElseThrow(
+                        () -> new RuleSetVersionNotFoundException(
+                                ruleSetVersionId
+                        )
+                );
     }
 
     private RuleSetVersion findRuleSetVersion(UUID ruleSetVersionId) {
