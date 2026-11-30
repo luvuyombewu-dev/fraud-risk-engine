@@ -159,6 +159,13 @@ class RiskEvaluationServiceTest {
     @Test
     void rejectsEvaluationWhenNoPublishedRuleSetExists() {
 
+        RiskEngineConfiguration configuration =
+                riskEngineConfigurationRepository
+                        .findById(RiskEngineConfiguration.CONFIGURATION_ID)
+                        .orElseThrow();
+        configuration.clearActiveRuleSet();
+        riskEngineConfigurationRepository.saveAndFlush(configuration);
+
         Transaction transaction = createTransaction(
                 new BigDecimal("500.00")
         );
