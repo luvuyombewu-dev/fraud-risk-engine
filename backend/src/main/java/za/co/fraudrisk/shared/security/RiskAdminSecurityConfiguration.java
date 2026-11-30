@@ -1,4 +1,3 @@
-
 package za.co.fraudrisk.shared.security;
 
 import java.nio.charset.StandardCharsets;
