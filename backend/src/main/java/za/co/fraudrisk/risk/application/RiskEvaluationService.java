@@ -10,6 +10,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 import za.co.fraudrisk.risk.domain.RiskDecision;
+import za.co.fraudrisk.risk.domain.RiskEngineConfiguration;
 import za.co.fraudrisk.risk.domain.RiskRule;
 import za.co.fraudrisk.risk.domain.RiskRuleMatch;
 import za.co.fraudrisk.risk.domain.RuleSetStatus;
@@ -17,7 +18,7 @@ import za.co.fraudrisk.risk.domain.RuleSetVersion;
 import za.co.fraudrisk.risk.infrastructure.RiskDecisionRepository;
 import za.co.fraudrisk.risk.infrastructure.RiskRuleMatchRepository;
 import za.co.fraudrisk.risk.infrastructure.RiskRuleRepository;
-import za.co.fraudrisk.risk.infrastructure.RuleSetVersionRepository;
+import za.co.fraudrisk.risk.infrastructure.RiskEngineConfigurationRepository;
 import za.co.fraudrisk.transaction.application.TransactionNotFoundException;
 import za.co.fraudrisk.transaction.domain.Transaction;
 import za.co.fraudrisk.transaction.domain.TransactionStatus;
@@ -29,7 +30,7 @@ public class RiskEvaluationService {
     private static final String SCORING_METHOD = "SUM_CAPPED_AT_100";
 
     private final TransactionRepository transactionRepository;
-    private final RuleSetVersionRepository ruleSetVersionRepository;
+    private final RiskEngineConfigurationRepository riskEngineConfigurationRepository;
     private final RiskRuleRepository riskRuleRepository;
     private final RiskDecisionRepository riskDecisionRepository;
     private final RiskRuleMatchRepository riskRuleMatchRepository;
@@ -38,7 +39,7 @@ public class RiskEvaluationService {
 
     public RiskEvaluationService(
             TransactionRepository transactionRepository,
-            RuleSetVersionRepository ruleSetVersionRepository,
+            RiskEngineConfigurationRepository riskEngineConfigurationRepository,
             RiskRuleRepository riskRuleRepository,
             RiskDecisionRepository riskDecisionRepository,
             RiskRuleMatchRepository riskRuleMatchRepository,
@@ -46,7 +47,7 @@ public class RiskEvaluationService {
             RiskScoringPolicy riskScoringPolicy) {
 
         this.transactionRepository = transactionRepository;
-        this.ruleSetVersionRepository = ruleSetVersionRepository;
+        this.riskEngineConfigurationRepository = riskEngineConfigurationRepository;
         this.riskRuleRepository = riskRuleRepository;
         this.riskDecisionRepository = riskDecisionRepository;
         this.riskRuleMatchRepository = riskRuleMatchRepository;
@@ -69,9 +70,11 @@ public class RiskEvaluationService {
             );
         }
 
-        RuleSetVersion ruleSet = ruleSetVersionRepository
-                .findFirstByStatusOrderByVersionNumberDesc(
-                        RuleSetStatus.PUBLISHED)
+        RuleSetVersion ruleSet = riskEngineConfigurationRepository
+                .findById(RiskEngineConfiguration.CONFIGURATION_ID)
+                .map(RiskEngineConfiguration::getActiveRuleSetVersion)
+                .filter(activeVersion ->
+                        activeVersion.getStatus() == RuleSetStatus.PUBLISHED)
                 .orElseThrow(NoPublishedRuleSetException::new);
 
         List<RiskRule> rules = riskRuleRepository
