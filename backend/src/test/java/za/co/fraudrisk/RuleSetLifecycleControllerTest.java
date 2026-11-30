@@ -63,6 +63,15 @@ class RuleSetLifecycleControllerTest {
     @Test
     void validatesAndPublishesValidDraftWithoutActivatingIt() throws Exception {
 
+        RiskEngineConfiguration initialConfiguration = configurationRepository
+                .findById(RiskEngineConfiguration.CONFIGURATION_ID)
+                .orElseThrow();
+        UUID previousActiveVersionId =
+                initialConfiguration.getActiveRuleSetVersion() == null
+                        ? null
+                        : initialConfiguration.getActiveRuleSetVersion()
+                                .getRuleSetVersionId();
+
         RuleSetVersion draft = createDraft(true);
 
         MvcResult validationResult = mockMvc.perform(
@@ -90,11 +99,14 @@ class RuleSetLifecycleControllerTest {
                         .orElseThrow().getStatus()
         );
 
-        mockMvc.perform(
-                        get(ENDPOINT + "/active")
-                                .with(user("risk-admin").roles("RISK_ADMIN"))
-                )
-                .andExpect(status().isNotFound());
+        RiskEngineConfiguration configuration = configurationRepository
+                .findById(RiskEngineConfiguration.CONFIGURATION_ID)
+                .orElseThrow();
+        UUID activeVersionId = configuration.getActiveRuleSetVersion() == null
+                ? null
+                : configuration.getActiveRuleSetVersion().getRuleSetVersionId();
+
+        assertEquals(previousActiveVersionId, activeVersionId);
     }
 
     @Test
