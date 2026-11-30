@@ -13,9 +13,11 @@ import za.co.fraudrisk.customer.application.CustomerNotFoundException;
 import za.co.fraudrisk.customer.application.DuplicateCustomerReferenceException;
 import za.co.fraudrisk.risk.application.DuplicateRiskRuleCodeException;
 import za.co.fraudrisk.risk.application.InvalidRiskRuleException;
+import za.co.fraudrisk.risk.application.NoActiveRuleSetException;
 import za.co.fraudrisk.risk.application.NoEnabledRiskRulesException;
 import za.co.fraudrisk.risk.application.NoPublishedRuleSetException;
 import za.co.fraudrisk.risk.application.RiskRuleNotFoundException;
+import za.co.fraudrisk.risk.application.RuleSetValidationFailedException;
 import za.co.fraudrisk.risk.application.RuleSetVersionNotFoundException;
 import za.co.fraudrisk.risk.application.TransactionAlreadyEvaluatedException;
 import za.co.fraudrisk.transaction.application.IdempotencyKeyConflictException;
@@ -104,6 +106,30 @@ public class GlobalExceptionHandler {
                 "Risk evaluation unavailable",
                 "The published risk configuration cannot currently be evaluated."
         );
+    }
+
+    @ExceptionHandler(NoActiveRuleSetException.class)
+    public ProblemDetail handleNoActiveRuleSet(
+            NoActiveRuleSetException exception) {
+
+        return createProblem(
+                HttpStatus.NOT_FOUND,
+                "No active rule-set version",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(RuleSetValidationFailedException.class)
+    public ProblemDetail handleRuleSetValidationFailed(
+            RuleSetValidationFailedException exception) {
+
+        ProblemDetail problem = createProblem(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "Risk rule-set validation failed",
+                exception.getMessage()
+        );
+        problem.setProperty("validation", exception.getValidation());
+        return problem;
     }
 
     @ExceptionHandler(IllegalStateException.class)
