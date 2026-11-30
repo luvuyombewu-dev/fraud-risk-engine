@@ -1,12 +1,11 @@
 package za.co.fraudrisk;
 
-import jakarta.servlet.http.Cookie;
-
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -83,28 +82,28 @@ class RiskAdminSecurityConfigurationTest {
     }
 
     @Test
-    void exposesCookieAndHeaderCsrfTokenForApiClients() throws Exception {
+    void exposesCsrfTokenForSessionBasedApiClients() throws Exception {
 
         MvcResult tokenResult = mockMvc.perform(get("/api/v1/csrf"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.headerName").value("X-XSRF-TOKEN"))
+                .andExpect(jsonPath("$.headerName").value("X-CSRF-TOKEN"))
                 .andReturn();
 
-        Cookie csrfCookie = tokenResult.getResponse().getCookie("XSRF-TOKEN");
-        assertNotNull(csrfCookie);
+        MockHttpSession session = (MockHttpSession)
+                tokenResult.getRequest().getSession(false);
+        assertNotNull(session);
 
         JsonNode tokenResponse = objectMapper.readTree(
                 tokenResult.getResponse().getContentAsString()
         );
         String csrfToken = tokenResponse.get("token").stringValue();
-
         assertFalse(csrfToken.isBlank());
 
         mockMvc.perform(
                         post("/api/v1/admin/security-probe")
                                 .with(user("risk-admin").roles("RISK_ADMIN"))
-                                .cookie(csrfCookie)
-                                .header("X-XSRF-TOKEN", csrfToken)
+                                .session(session)
+                                .header("X-CSRF-TOKEN", csrfToken)
                 )
                 .andExpect(status().isNotFound());
     }
