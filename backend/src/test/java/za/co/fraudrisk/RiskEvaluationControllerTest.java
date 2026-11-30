@@ -21,9 +21,11 @@ import tools.jackson.databind.node.ObjectNode;
 
 import za.co.fraudrisk.customer.domain.Customer;
 import za.co.fraudrisk.customer.infrastructure.CustomerRepository;
+import za.co.fraudrisk.risk.domain.RiskEngineConfiguration;
 import za.co.fraudrisk.risk.domain.RiskRule;
 import za.co.fraudrisk.risk.domain.RuleSetVersion;
 import za.co.fraudrisk.risk.infrastructure.RiskDecisionRepository;
+import za.co.fraudrisk.risk.infrastructure.RiskEngineConfigurationRepository;
 import za.co.fraudrisk.risk.infrastructure.RiskRuleRepository;
 import za.co.fraudrisk.risk.infrastructure.RuleSetVersionRepository;
 import za.co.fraudrisk.transaction.domain.Transaction;
@@ -57,6 +59,9 @@ class RiskEvaluationControllerTest {
 
     @Autowired
     private RuleSetVersionRepository ruleSetVersionRepository;
+
+    @Autowired
+    private RiskEngineConfigurationRepository riskEngineConfigurationRepository;
 
     @Autowired
     private RiskRuleRepository riskRuleRepository;
@@ -253,8 +258,17 @@ class RiskEvaluationControllerTest {
         );
 
         ruleSet.publish();
+        RuleSetVersion publishedRuleSet =
+                ruleSetVersionRepository.saveAndFlush(ruleSet);
 
-        return ruleSetVersionRepository.saveAndFlush(ruleSet);
+        RiskEngineConfiguration configuration =
+                riskEngineConfigurationRepository
+                        .findById(RiskEngineConfiguration.CONFIGURATION_ID)
+                        .orElseThrow();
+        configuration.activate(publishedRuleSet);
+        riskEngineConfigurationRepository.saveAndFlush(configuration);
+
+        return publishedRuleSet;
     }
 
     private Transaction createTransaction(BigDecimal amount) {
