@@ -26,10 +26,12 @@ import za.co.fraudrisk.risk.application.RiskEvaluationReceipt;
 import za.co.fraudrisk.risk.application.RiskEvaluationService;
 import za.co.fraudrisk.risk.application.TransactionAlreadyEvaluatedException;
 import za.co.fraudrisk.risk.domain.RiskDecision;
+import za.co.fraudrisk.risk.domain.RiskEngineConfiguration;
 import za.co.fraudrisk.risk.domain.RiskRule;
 import za.co.fraudrisk.risk.domain.RiskRuleMatch;
 import za.co.fraudrisk.risk.domain.RuleSetVersion;
 import za.co.fraudrisk.risk.infrastructure.RiskDecisionRepository;
+import za.co.fraudrisk.risk.infrastructure.RiskEngineConfigurationRepository;
 import za.co.fraudrisk.risk.infrastructure.RiskRuleMatchRepository;
 import za.co.fraudrisk.risk.infrastructure.RiskRuleRepository;
 import za.co.fraudrisk.risk.infrastructure.RuleSetVersionRepository;
@@ -62,6 +64,9 @@ class RiskEvaluationConcurrencyTest {
 
     @Autowired
     private RiskRuleRepository riskRuleRepository;
+
+    @Autowired
+    private RiskEngineConfigurationRepository riskEngineConfigurationRepository;
 
     @Autowired
     private RiskDecisionRepository riskDecisionRepository;
@@ -275,10 +280,24 @@ class RiskEvaluationConcurrencyTest {
             ruleSet.publish();
             ruleSetVersionRepository.saveAndFlush(ruleSet);
 
+            RiskEngineConfiguration configuration =
+                    riskEngineConfigurationRepository
+                            .findById(RiskEngineConfiguration.CONFIGURATION_ID)
+                            .orElseThrow();
+            UUID previousActiveVersionId =
+                    configuration.getActiveRuleSetVersion() == null
+                            ? null
+                            : configuration.getActiveRuleSetVersion()
+                                    .getRuleSetVersionId();
+
+            configuration.activate(ruleSet);
+            riskEngineConfigurationRepository.saveAndFlush(configuration);
+
             return new Fixture(
                     customer.getCustomerId(),
                     transaction.getTransactionId(),
-                    ruleSet.getRuleSetVersionId()
+                    ruleSet.getRuleSetVersionId(),
+                    previousActiveVersionId
             );
         });
 
@@ -322,6 +341,22 @@ class RiskEvaluationConcurrencyTest {
             transactionRepository.deleteById(fixture.transactionId());
             transactionRepository.flush();
 
+            RiskEngineConfiguration configuration =
+                    riskEngineConfigurationRepository
+                            .findById(RiskEngineConfiguration.CONFIGURATION_ID)
+                            .orElseThrow();
+
+            if (fixture.previousActiveVersionId() == null) {
+                configuration.clearActiveRuleSet();
+            } else {
+                RuleSetVersion previousActiveVersion =
+                        ruleSetVersionRepository
+                                .findById(fixture.previousActiveVersionId())
+                                .orElseThrow();
+                configuration.activate(previousActiveVersion);
+            }
+            riskEngineConfigurationRepository.saveAndFlush(configuration);
+
             RuleSetVersion ruleSet = ruleSetVersionRepository
                     .findById(fixture.ruleSetVersionId())
                     .orElseThrow();
@@ -345,7 +380,8 @@ class RiskEvaluationConcurrencyTest {
     private record Fixture(
             UUID customerId,
             UUID transactionId,
-            UUID ruleSetVersionId) {
+            UUID ruleSetVersionId,
+            UUID previousActiveVersionId) {
     }
 
     private record AttemptResult(

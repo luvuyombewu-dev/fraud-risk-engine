@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import za.co.fraudrisk.risk.application.RuleSetLifecycleService;
 import za.co.fraudrisk.risk.application.RuleSetVersionAdminService;
 
 @RestController
@@ -26,11 +27,14 @@ import za.co.fraudrisk.risk.application.RuleSetVersionAdminService;
 public class RuleSetVersionAdminController {
 
     private final RuleSetVersionAdminService ruleSetVersionAdminService;
+    private final RuleSetLifecycleService ruleSetLifecycleService;
 
     public RuleSetVersionAdminController(
-            RuleSetVersionAdminService ruleSetVersionAdminService) {
+            RuleSetVersionAdminService ruleSetVersionAdminService,
+            RuleSetLifecycleService ruleSetLifecycleService) {
 
         this.ruleSetVersionAdminService = ruleSetVersionAdminService;
+        this.ruleSetLifecycleService = ruleSetLifecycleService;
     }
 
     @PostMapping
@@ -53,10 +57,54 @@ public class RuleSetVersionAdminController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @GetMapping("/active")
+    public ResponseEntity<RuleSetVersionResponse> getActiveVersion() {
+        return ResponseEntity.ok(ruleSetLifecycleService.getActiveVersion());
+    }
+
+    @GetMapping("/{ruleSetVersionId}/validate")
+    public ResponseEntity<RuleSetValidationResponse> validate(
+            @PathVariable UUID ruleSetVersionId) {
+        return ResponseEntity.ok(
+                ruleSetLifecycleService.validate(ruleSetVersionId)
+        );
+    }
+
+    @PostMapping("/{ruleSetVersionId}/publish")
+    public ResponseEntity<RuleSetVersionResponse> publish(
+            @PathVariable UUID ruleSetVersionId) {
+        return ResponseEntity.ok(
+                ruleSetLifecycleService.publish(ruleSetVersionId)
+        );
+    }
+
+    @PostMapping("/{ruleSetVersionId}/activate")
+    public ResponseEntity<RuleSetVersionResponse> activate(
+            @PathVariable UUID ruleSetVersionId) {
+        return ResponseEntity.ok(
+                ruleSetLifecycleService.activate(ruleSetVersionId)
+        );
+    }
+
+    @PostMapping("/{ruleSetVersionId}/rollback")
+    public ResponseEntity<RuleSetVersionResponse> rollback(
+            @PathVariable UUID ruleSetVersionId) {
+        return ResponseEntity.ok(
+                ruleSetLifecycleService.rollback(ruleSetVersionId)
+        );
+    }
+
+    @PostMapping("/{ruleSetVersionId}/retire")
+    public ResponseEntity<RuleSetVersionResponse> retire(
+            @PathVariable UUID ruleSetVersionId) {
+        return ResponseEntity.ok(
+                ruleSetLifecycleService.retire(ruleSetVersionId)
+        );
+    }
+
     @GetMapping("/{ruleSetVersionId}")
     public ResponseEntity<RuleSetVersionResponse> getVersion(
             @PathVariable UUID ruleSetVersionId) {
-
         return ResponseEntity.ok(
                 ruleSetVersionAdminService.getVersion(ruleSetVersionId)
         );
@@ -74,8 +122,6 @@ public class RuleSetVersionAdminController {
         Page<RuleSetVersionResponse> result =
                 ruleSetVersionAdminService.listVersions(pageable);
 
-        return ResponseEntity.ok(
-                RuleSetVersionPageResponse.from(result)
-        );
+        return ResponseEntity.ok(RuleSetVersionPageResponse.from(result));
     }
 }
