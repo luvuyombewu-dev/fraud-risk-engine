@@ -21,11 +21,13 @@ import za.co.fraudrisk.risk.application.RiskEvaluationReceipt;
 import za.co.fraudrisk.risk.application.RiskEvaluationService;
 import za.co.fraudrisk.risk.application.TransactionAlreadyEvaluatedException;
 import za.co.fraudrisk.risk.domain.RiskDecision;
+import za.co.fraudrisk.risk.domain.RiskEngineConfiguration;
 import za.co.fraudrisk.risk.domain.RiskOutcome;
 import za.co.fraudrisk.risk.domain.RiskRule;
 import za.co.fraudrisk.risk.domain.RiskRuleMatch;
 import za.co.fraudrisk.risk.domain.RuleSetVersion;
 import za.co.fraudrisk.risk.infrastructure.RiskDecisionRepository;
+import za.co.fraudrisk.risk.infrastructure.RiskEngineConfigurationRepository;
 import za.co.fraudrisk.risk.infrastructure.RiskRuleMatchRepository;
 import za.co.fraudrisk.risk.infrastructure.RiskRuleRepository;
 import za.co.fraudrisk.risk.infrastructure.RuleSetVersionRepository;
@@ -54,6 +56,9 @@ class RiskEvaluationServiceTest {
 
     @Autowired
     private RuleSetVersionRepository ruleSetVersionRepository;
+
+    @Autowired
+    private RiskEngineConfigurationRepository riskEngineConfigurationRepository;
 
     @Autowired
     private RiskRuleRepository riskRuleRepository;
@@ -236,11 +241,10 @@ class RiskEvaluationServiceTest {
 
         assertEquals(
                 ruleSet.getRuleSetVersionId(),
-                ruleSetVersionRepository
-                        .findFirstByStatusOrderByVersionNumberDesc(
-                                ruleSet.getStatus()
-                        )
+                riskEngineConfigurationRepository
+                        .findById(RiskEngineConfiguration.CONFIGURATION_ID)
                         .orElseThrow()
+                        .getActiveRuleSetVersion()
                         .getRuleSetVersionId()
         );
     }
@@ -289,8 +293,17 @@ class RiskEvaluationServiceTest {
         );
 
         ruleSet.publish();
+        RuleSetVersion publishedRuleSet =
+                ruleSetVersionRepository.saveAndFlush(ruleSet);
 
-        return ruleSetVersionRepository.saveAndFlush(ruleSet);
+        RiskEngineConfiguration configuration =
+                riskEngineConfigurationRepository
+                        .findById(RiskEngineConfiguration.CONFIGURATION_ID)
+                        .orElseThrow();
+        configuration.activate(publishedRuleSet);
+        riskEngineConfigurationRepository.saveAndFlush(configuration);
+
+        return publishedRuleSet;
     }
 
     private Transaction createTransaction(BigDecimal amount) {
