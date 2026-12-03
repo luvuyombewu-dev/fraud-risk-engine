@@ -1,5 +1,10 @@
 package za.co.fraudrisk.transaction.application;
 
+import java.time.temporal.ChronoUnit;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -7,26 +12,25 @@ import za.co.fraudrisk.customer.application.CustomerNotFoundException;
 import za.co.fraudrisk.customer.domain.Customer;
 import za.co.fraudrisk.customer.domain.CustomerStatus;
 import za.co.fraudrisk.customer.infrastructure.CustomerRepository;
-
 import za.co.fraudrisk.transaction.domain.Transaction;
 import za.co.fraudrisk.transaction.infrastructure.TransactionRepository;
-
-import java.time.temporal.ChronoUnit;
-import java.util.Objects;
-import java.util.UUID;
+import za.co.fraudrisk.velocity.TransactionActivityRecordedEvent;
 
 @Service
 public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final CustomerRepository customerRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TransactionService(
             TransactionRepository transactionRepository,
-            CustomerRepository customerRepository) {
+            CustomerRepository customerRepository,
+            ApplicationEventPublisher eventPublisher) {
 
         this.transactionRepository = transactionRepository;
         this.customerRepository = customerRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -38,14 +42,11 @@ public class TransactionService {
         Objects.requireNonNull(command, "Transaction command is required.");
 
         var existing = transactionRepository.findByIdempotencyKey(idempotencyKey);
-
         if (existing.isPresent()) {
             Transaction transaction = existing.get();
-
             if (!matches(transaction, command)) {
                 throw new IdempotencyKeyConflictException(idempotencyKey);
             }
-
             return transaction;
         }
 
@@ -71,24 +72,24 @@ public class TransactionService {
                 command.occurredAt()
         );
 
-        return transactionRepository.saveAndFlush(transaction);
+        Transaction savedTransaction = transactionRepository.saveAndFlush(transaction);
+        eventPublisher.publishEvent(
+                TransactionActivityRecordedEvent.from(savedTransaction));
+
+        return savedTransaction;
     }
 
     @Transactional(readOnly = true)
     public Transaction getById(UUID transactionId) {
-
         return transactionRepository.findById(transactionId)
                 .orElseThrow(() ->
                         new TransactionNotFoundException(transactionId));
     }
 
     private void validateIdempotencyKey(String key) {
-
         if (key == null || key.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Idempotency key is required.");
+            throw new IllegalArgumentException("Idempotency key is required.");
         }
-
         if (key.length() > 128) {
             throw new IllegalArgumentException(
                     "Idempotency key cannot exceed 128 characters.");
@@ -101,33 +102,23 @@ public class TransactionService {
 
         return existing.getCustomer().getCustomerId()
                     .equals(command.customerId())
-
                 && Objects.equals(
                     existing.getExternalReference(),
                     normalizeOptional(command.externalReference()))
-
-                && existing.getInstrumentToken()
-                    .equals(command.instrumentToken())
-
+                && existing.getInstrumentToken().equals(command.instrumentToken())
                 && Objects.equals(
                     existing.getDeviceFingerprint(),
                     normalizeOptional(command.deviceFingerprint()))
-
                 && Objects.equals(
                     existing.getMerchantReference(),
                     normalizeOptional(command.merchantReference()))
-
                 && command.amount() != null
                 && existing.getAmount().compareTo(command.amount()) == 0
-
                 && existing.getCurrency().equals(command.currency())
-
                 && Objects.equals(
                     existing.getCountryCode(),
                     normalizeOptional(command.countryCode()))
-
                 && existing.getChannel() == command.channel()
-
                 && command.occurredAt() != null
                 && existing.getOccurredAt().equals(
                     command.occurredAt().truncatedTo(ChronoUnit.MICROS));

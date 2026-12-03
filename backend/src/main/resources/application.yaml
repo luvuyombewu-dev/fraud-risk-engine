@@ -69,3 +69,6 @@ fraud-risk:
   scoring:
     review-threshold: ${FRAUD_RISK_REVIEW_THRESHOLD:30}
     block-threshold: ${FRAUD_RISK_BLOCK_THRESHOLD:70}
+  velocity:
+    # Rules can use windows up to 30 days. Redis indexes are rebuilt from PostgreSQL on a cache miss.
+    max-window-seconds: ${FRAUD_RISK_VELOCITY_MAX_WINDOW_SECONDS:2592000}
