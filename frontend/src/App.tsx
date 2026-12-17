@@ -309,12 +309,11 @@ function Rules({ api, notify }: { api: ApiClient; notify: (type: 'error' | 'succ
   useEffect(() => { void loadSets() }, [loadSets])
   const selectedSet = sets.find((item) => item.ruleSetVersionId === selected)
   const selectedIsDraft = selectedSet?.status === 'DRAFT'
-  const selectedIsPublished = selectedSet?.status === 'PUBLISHED'
   const selectedIsActive = active?.ruleSetVersionId === selected
   const canValidate = Boolean(selectedSet && selectedSet.status !== 'RETIRED')
-  const canActivate = Boolean(selectedIsPublished && !selectedIsActive)
-  const canRollback = Boolean(selectedIsPublished && active && selectedSet.versionNumber < active.versionNumber)
-  const canRetire = Boolean(selectedIsPublished && !selectedIsActive)
+  const canActivate = Boolean(selectedSet && selectedSet.status === 'PUBLISHED' && !selectedIsActive)
+  const canRollback = Boolean(selectedSet && selectedSet.status === 'PUBLISHED' && active && selectedSet.versionNumber < active.versionNumber)
+  const canRetire = Boolean(selectedSet && selectedSet.status === 'PUBLISHED' && !selectedIsActive)
   const loadRules = useCallback(async () => { if (!selected) { setRules([]); return } try { const value = await api.get<unknown>(`/api/v1/admin/risk-rule-sets/${selected}/rules`); setRules(Array.isArray(value) ? value as RiskRule[] : []) } catch (e) { setError(e instanceof Error ? e.message : 'Could not load rules') } }, [api, selected])
   useEffect(() => { void loadRules() }, [loadRules])
   const action = async (suffix: string, method: 'POST' | 'GET' = 'POST') => { if (!selected) return; try { const value = method === 'GET' ? await api.get<unknown>(`/api/v1/admin/risk-rule-sets/${selected}${suffix}`) : await api.post<unknown>(`/api/v1/admin/risk-rule-sets/${selected}${suffix}`); setResult(value); notify('success', suffix === '/validate' ? 'Rule-set validation completed.' : `Rule-set action ${suffix.slice(1)} completed.`); await loadSets(); await loadRules() } catch (e) { notify('error', e instanceof Error ? e.message : 'Rule-set action failed') } }
