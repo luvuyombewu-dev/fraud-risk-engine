@@ -1,59 +1,61 @@
-# Completion checklist and project checkpoint
+# Project completion and verification status
 
-Last recorded checkpoint: 14 December 2026 (SAST).
+This document separates code present in the repository from checks that have actually been executed. A feature is not marked operationally accepted merely because its source file exists.
 
-## Implemented in the project before this completion batch
+## Implemented source code
 
 - [x] Customer API and persistence.
-- [x] Transaction API and idempotency.
-- [x] Deterministic rule evaluation and risk scoring.
-- [x] PASS / REVIEW / BLOCK outcomes.
-- [x] Versioned rule-set lifecycle and administrative rule APIs.
-- [x] Redis velocity metrics and persistence fallback/rebuild logic.
+- [x] Transaction intake, retrieval and idempotency.
+- [x] Deterministic risk evaluation and explainable PASS / REVIEW / BLOCK decisions.
+- [x] Configurable scoring thresholds and versioned rule-set lifecycle.
+- [x] Redis-backed velocity indexes and persistence fallback/rebuild logic.
 - [x] Investigation workflow, assignment, notes, resolution and audit events.
-- [x] Transactional outbox and Kafka event consumer.
-- [x] Replay module source and V6 migration supplied.
-- [x] Dashboard summary API and paginated transaction API supplied.
-- [x] Dashboard API patch extracted by the user.
-- [x] Backend main-source compilation after the dashboard patch: 120 source files, `BUILD SUCCESS`.
-- [x] Existing outbox-to-Kafka end-to-end test previously passed.
+- [x] Transactional outbox and Kafka event publishing/consumption.
+- [x] Duplicate event handling.
+- [x] Historical replay API, service, persistence and V6 migration.
+- [x] Dashboard summary and administrative transaction-history APIs.
+- [x] React/Vite operations console: Overview, Transactions, Investigations, Risk rules and Replay lab.
+- [x] Local Docker Compose infrastructure and persistent PostgreSQL, Redis and Kafka volumes.
+- [x] Architecture, API, operations, testing and analytics documentation.
 
-## Included in the completion batch
+## Checks observed on the developer working copy (15–16 December 2026)
 
-- [x] React/Vite operations console source.
-- [x] Overview wired to dashboard summary API.
-- [x] Transaction monitoring history with pagination and status/customer filters.
-- [x] Existing investigation, rule administration, and replay screens retained.
-- [x] Loaded-page investigation outcome counts clearly labelled.
-- [x] Responsive styling for transaction filters and pagination.
-- [x] TypeScript library target updated to ES2021 for built-in `String.replaceAll` support.
-- [x] Project guide and local setup instructions.
-- [x] Architecture documentation.
-- [x] API endpoint reference.
-- [x] Operations runbook.
-- [x] Testing and acceptance plan.
-- [x] Analytics definitions and false-positive measurement caveat.
+- [x] Docker Desktop and Docker Engine started successfully after a Windows restart.
+- [x] Existing PostgreSQL, Redis and Kafka containers were recovered without deleting volumes.
+- [x] PostgreSQL reported healthy; Redis reported healthy; Kafka container was running.
+- [x] Spring Boot started on port 8081.
+- [x] PostgreSQL 18.6 connection succeeded.
+- [x] Flyway validated six migrations; schema version 6 was current.
+- [x] Kafka consumer joined group `fraud-risk-engine` and received partition `fraud-risk.transaction-created.v1-0`.
+- [x] Direct CSRF endpoint returned HTTP 200.
+- [x] Frontend production TypeScript/Vite build passed after the frontend patch.
+- [x] Credential-based curl and Node.js requests through Vite returned HTTP 200 for the CSRF and admin rule-set endpoints.
 
-## Still requires execution on the user's machine
+## Remaining acceptance work
 
-- [ ] Apply the completion batch ZIP to the project root.
-- [ ] `npm install` in `frontend/`.
-- [ ] `npm run build` in `frontend/` and fix any compiler errors that appear with the installed dependency types.
-- [ ] Start backend and confirm Flyway V6 migration.
-- [ ] Run `ReplayServiceTest`.
-- [ ] Run `VelocityRiskKafkaEndToEndTest` if the test class is present.
-- [ ] Run `TransactionOutboxKafkaEndToEndTest` again after the latest source changes.
-- [ ] Run the complete backend Maven test suite.
-- [ ] Verify dashboard summary and transaction-history API responses against actual data.
-- [ ] Verify admin authorization and CSRF behavior.
-- [ ] Verify replay velocity is historically correct and replay does not alter live decisions.
-- [ ] Verify frontend login and all five screens in a browser.
-- [ ] Complete end-to-end acceptance scenarios in `TESTING_AND_ACCEPTANCE.md`.
-- [ ] Review final docs against the observed local project configuration.
+- [ ] Run the new GitHub Actions workflow and resolve any failures.
+- [ ] Confirm the full Maven `verify` suite passes in CI with PostgreSQL, Redis and Kafka.
+- [ ] Confirm the frontend `npm ci` and `npm run build` CI job passes.
+- [ ] Verify the browser administrator login succeeds. A browser attempt previously returned HTTP 401 even though credential-based curl and Node.js requests succeeded. This discrepancy still needs a real browser request-header/credential comparison.
+- [ ] Verify all five frontend screens against live APIs.
+- [ ] Verify rule-set create/validate/publish/activate/rollback/retire actions through the UI.
+- [ ] Verify investigation assignment, notes and resolution through the UI.
+- [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions.
+- [ ] Complete the end-to-end scenarios in `docs/TESTING_AND_ACCEPTANCE.md`.
+- [ ] Review the final npm audit report and decide on dependency updates based on the actual advisory details.
+- [ ] Perform a clean local restart and repeat the infrastructure/backend/frontend smoke checks.
 
-## Important status distinctions
+## Verification rules
 
-- `BUILD SUCCESS` for `./mvnw -DskipTests compile` proves Java main-source compilation only; it does not prove migrations, tests, or runtime workflows.
-- The earlier 117-test full-suite result predates the replay/dashboard source additions and must not be treated as the final test result.
-- The frontend could not be type-checked in the offline packaging environment because React/lucide dependencies were not installed. Its dependency declarations are included; the local `npm install` and production build remain pending.
-- No GitHub action, commit, push, reset, or branch operation is part of this completion batch.
+- A successful Java compile is not the same as a successful Maven test suite.
+- A successful frontend build is not the same as successful browser authentication or API integration.
+- A running Kafka container is not, by itself, proof that outbox events are being consumed.
+- A replay source implementation is not, by itself, proof of historical velocity correctness or live-decision isolation.
+- Browser login and full end-to-end acceptance must be observed in a real running environment before the project is declared complete.
+
+## Repository delivery
+
+- [x] Main source, database migrations, tests, frontend and project documentation committed to `fix/project-structure`.
+- [x] `.env`, dependency directories, build output and TypeScript build cache excluded from Git.
+- [x] Commit `ee25ebc` pushed to `origin/fix/project-structure`.
+- [ ] Confirm the latest GitHub Actions run is green.
