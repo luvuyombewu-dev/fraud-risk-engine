@@ -22,6 +22,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 import za.co.fraudrisk.customer.domain.Customer;
 import za.co.fraudrisk.customer.infrastructure.CustomerRepository;
+import za.co.fraudrisk.investigation.infrastructure.InvestigationCaseEventRepository;
+import za.co.fraudrisk.investigation.infrastructure.InvestigationCaseRepository;
 import za.co.fraudrisk.risk.application.RiskEvaluationReceipt;
 import za.co.fraudrisk.risk.application.RiskEvaluationService;
 import za.co.fraudrisk.risk.application.TransactionAlreadyEvaluatedException;
@@ -73,6 +75,12 @@ class RiskEvaluationConcurrencyTest {
 
     @Autowired
     private RiskRuleMatchRepository riskRuleMatchRepository;
+
+    @Autowired
+    private InvestigationCaseRepository investigationCaseRepository;
+
+    @Autowired
+    private InvestigationCaseEventRepository investigationCaseEventRepository;
 
     @Test
     void concurrentEvaluationCreatesOnlyOneRiskDecision() throws Exception {
@@ -334,6 +342,26 @@ class RiskEvaluationConcurrencyTest {
             }
 
             riskRuleMatchRepository.flush();
+
+            // Remove investigation audit children and cases before their parent decisions.
+            for (RiskDecision decision : decisions) {
+                investigationCaseRepository
+                        .findByRiskDecision_RiskDecisionId(
+                                decision.getRiskDecisionId()
+                        )
+                        .ifPresent(investigationCase -> {
+                            var events = investigationCaseEventRepository
+                                    .findByInvestigationCase_InvestigationCaseIdOrderByCreatedAtAsc(
+                                            investigationCase.getInvestigationCaseId()
+                                    );
+
+                            investigationCaseEventRepository.deleteAll(events);
+                            investigationCaseEventRepository.flush();
+
+                            investigationCaseRepository.delete(investigationCase);
+                            investigationCaseRepository.flush();
+                        });
+            }
 
             riskDecisionRepository.deleteAll(decisions);
             riskDecisionRepository.flush();
