@@ -31,17 +31,28 @@ This document separates code present in the repository from checks that have act
 - [x] Frontend production TypeScript/Vite build passed after the frontend patch.
 - [x] Credential-based curl and Node.js requests through Vite returned HTTP 200 for the CSRF and admin rule-set endpoints.
 
+## GitHub Actions verification (17 December 2026)
+
+The workflow passed for both the branch push and pull-request event on commit `3a447ff06f99b893f3d3b8ced8534a0ce8c40890`.
+
+- [x] Backend `./mvnw verify` completed with **125 tests, 0 failures, 0 errors, 0 skipped**.
+- [x] Backend verification ran with PostgreSQL, Redis and Kafka services; all three readiness checks passed.
+- [x] Transaction outbox-to-Kafka end-to-end test passed.
+- [x] Velocity Kafka end-to-end test passed.
+- [x] Replay service tests passed.
+- [x] Investigation controller tests passed.
+- [x] New administrator security integration tests passed (valid configured admin, admin endpoint access, non-admin forbidden, and AJAX 401 without a browser Basic-auth challenge).
+- [x] Frontend `npm ci` and `npm run build` passed on Node 22.
+- [x] Repository hygiene check passed; no tracked root/local `.env`, dependency directories, build output, TypeScript cache or log files.
+
 ## Remaining acceptance work
 
-- [ ] Run the new GitHub Actions workflow and resolve any failures.
-- [ ] Confirm the full Maven `verify` suite passes in CI with PostgreSQL, Redis and Kafka.
-- [ ] Confirm the frontend `npm ci` and `npm run build` CI job passes.
-- [ ] Verify the browser administrator login succeeds. A browser attempt previously returned HTTP 401 even though credential-based curl and Node.js requests succeeded. This discrepancy still needs a real browser request-header/credential comparison.
-- [ ] Verify all five frontend screens against live APIs.
+- [ ] Verify administrator login in the developer's actual Chrome/browser session. Earlier browser attempts returned HTTP 401 even though credential-based curl and Node.js requests succeeded. Inspect the failed request's Authorization header presence without sharing its value.
+- [ ] Verify all five frontend screens against the live local APIs.
 - [ ] Verify rule-set create/validate/publish/activate/rollback/retire actions through the UI.
 - [ ] Verify investigation assignment, notes and resolution through the UI.
-- [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions.
-- [ ] Complete the end-to-end scenarios in `docs/TESTING_AND_ACCEPTANCE.md`.
+- [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions through the UI.
+- [ ] Verify dashboard summary and transaction-history screens display live database-backed values.
 - [ ] Review the final npm audit report and decide on dependency updates based on the actual advisory details.
 - [ ] Perform a clean local restart and repeat the infrastructure/backend/frontend smoke checks.
 
@@ -49,13 +60,14 @@ This document separates code present in the repository from checks that have act
 
 - A successful Java compile is not the same as a successful Maven test suite.
 - A successful frontend build is not the same as successful browser authentication or API integration.
-- A running Kafka container is not, by itself, proof that outbox events are being consumed.
-- A replay source implementation is not, by itself, proof of historical velocity correctness or live-decision isolation.
-- Browser login and full end-to-end acceptance must be observed in a real running environment before the project is declared complete.
+- A running Kafka container is not, by itself, proof that outbox events are being consumed; the CI end-to-end tests provide automated evidence for the tested scenarios.
+- A replay source implementation is not, by itself, proof of every historical replay edge case or live-decision isolation.
+- Browser login and full UI acceptance must be observed in a real running environment before the project is declared fully complete.
 
 ## Repository delivery
 
 - [x] Main source, database migrations, tests, frontend and project documentation committed to `fix/project-structure`.
 - [x] `.env`, dependency directories, build output and TypeScript build cache excluded from Git.
-- [x] Commit `ee25ebc` pushed to `origin/fix/project-structure`.
-- [ ] Confirm the latest GitHub Actions run is green.
+- [x] GitHub Actions backend, frontend and repository-hygiene jobs passed on commit `3a447ff`.
+- [x] Draft pull request #2 opened from `fix/project-structure` to `main`; it is mergeable and not merged.
+- [ ] Complete the remaining real-browser and UI acceptance checks before marking the project fully complete.
