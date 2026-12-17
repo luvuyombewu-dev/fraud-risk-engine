@@ -7,17 +7,23 @@ import java.util.UUID;
 
 import jakarta.persistence.LockModeType;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import za.co.fraudrisk.transaction.domain.Transaction;
+import za.co.fraudrisk.transaction.domain.TransactionStatus;
 
-public interface TransactionRepository
-        extends JpaRepository<Transaction, UUID> {
+public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
+        JpaSpecificationExecutor<Transaction> {
 
     Optional<Transaction> findByIdempotencyKey(String idempotencyKey);
+
+    long countByStatus(TransactionStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -93,4 +99,15 @@ public interface TransactionRepository
                     String deviceFingerprint,
                     Instant from,
                     Instant through);
+
+    long countByStatusAndOccurredAtBetween(
+            TransactionStatus status,
+            Instant from,
+            Instant through);
+
+    Page<Transaction> findByStatusAndOccurredAtBetweenOrderByOccurredAtAscTransactionIdAsc(
+            TransactionStatus status,
+            Instant from,
+            Instant through,
+            Pageable pageable);
 }

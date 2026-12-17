@@ -29,7 +29,8 @@ public class TransactionActivityRedisListener {
             log.warn(
                     "Could not update the Redis velocity index for transaction {}; "
                             + "the index will be reconciled from PostgreSQL on lookup.",
-                    event.transactionId());
+                    event.transactionId(),
+                    exception);
         }
     }
 }

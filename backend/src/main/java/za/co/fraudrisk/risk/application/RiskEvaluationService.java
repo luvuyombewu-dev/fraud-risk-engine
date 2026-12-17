@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
+import za.co.fraudrisk.investigation.application.InvestigationCaseService;
 import za.co.fraudrisk.risk.domain.RiskDecision;
 import za.co.fraudrisk.risk.domain.RiskEngineConfiguration;
 import za.co.fraudrisk.risk.domain.RiskRule;
@@ -39,6 +40,7 @@ public class RiskEvaluationService {
     private final RiskRuleEvaluator riskRuleEvaluator;
     private final RiskScoringPolicy riskScoringPolicy;
     private final VelocityRiskService velocityRiskService;
+    private final InvestigationCaseService investigationCaseService;
 
     public RiskEvaluationService(
             TransactionRepository transactionRepository,
@@ -48,7 +50,8 @@ public class RiskEvaluationService {
             RiskRuleMatchRepository riskRuleMatchRepository,
             RiskRuleEvaluator riskRuleEvaluator,
             RiskScoringPolicy riskScoringPolicy,
-            VelocityRiskService velocityRiskService) {
+            VelocityRiskService velocityRiskService,
+            InvestigationCaseService investigationCaseService) {
 
         this.transactionRepository = transactionRepository;
         this.riskEngineConfigurationRepository = riskEngineConfigurationRepository;
@@ -58,6 +61,7 @@ public class RiskEvaluationService {
         this.riskRuleEvaluator = riskRuleEvaluator;
         this.riskScoringPolicy = riskScoringPolicy;
         this.velocityRiskService = velocityRiskService;
+        this.investigationCaseService = investigationCaseService;
     }
 
     @Transactional
@@ -133,6 +137,10 @@ public class RiskEvaluationService {
         transaction.markEvaluated();
         transactionRepository.saveAndFlush(transaction);
 
+        // Case creation participates in this transaction. A failure to persist
+        // the case therefore also rolls back the live risk decision.
+        investigationCaseService.openAutomatically(decision);
+
         List<MatchedRuleReceipt> matchedRuleReceipts = evaluation.matchedRules()
                 .stream()
                 .map(match -> new MatchedRuleReceipt(
@@ -184,7 +192,6 @@ public class RiskEvaluationService {
         explanation.put("reviewThreshold", riskScoringPolicy.getReviewThreshold());
         explanation.put("blockThreshold", riskScoringPolicy.getBlockThreshold());
         explanation.put("matchedRuleCount", evaluation.matchedRules().size());
-
         var matchedRuleCodes = explanation.putArray("matchedRuleCodes");
         evaluation.matchedRules().forEach(match ->
                 matchedRuleCodes.add(match.rule().getRuleCode()));

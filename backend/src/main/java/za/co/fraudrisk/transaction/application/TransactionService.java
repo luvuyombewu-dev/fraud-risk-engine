@@ -15,6 +15,7 @@ import za.co.fraudrisk.customer.infrastructure.CustomerRepository;
 import za.co.fraudrisk.transaction.domain.Transaction;
 import za.co.fraudrisk.transaction.infrastructure.TransactionRepository;
 import za.co.fraudrisk.velocity.TransactionActivityRecordedEvent;
+import za.co.fraudrisk.messaging.application.TransactionCreatedOutboxService;
 
 @Service
 public class TransactionService {
@@ -22,15 +23,18 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final CustomerRepository customerRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionCreatedOutboxService transactionCreatedOutboxService;
 
     public TransactionService(
             TransactionRepository transactionRepository,
             CustomerRepository customerRepository,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            TransactionCreatedOutboxService transactionCreatedOutboxService) {
 
         this.transactionRepository = transactionRepository;
         this.customerRepository = customerRepository;
         this.eventPublisher = eventPublisher;
+        this.transactionCreatedOutboxService = transactionCreatedOutboxService;
     }
 
     @Transactional
@@ -73,6 +77,7 @@ public class TransactionService {
         );
 
         Transaction savedTransaction = transactionRepository.saveAndFlush(transaction);
+        transactionCreatedOutboxService.enqueue(savedTransaction);
         eventPublisher.publishEvent(
                 TransactionActivityRecordedEvent.from(savedTransaction));
 
