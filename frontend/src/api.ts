@@ -1,4 +1,3 @@
-
 export type Credentials = { username: string; password: string }
 
 function basicAuthorization(credentials: Credentials): string {
@@ -86,17 +85,17 @@ export class ApiClient {
   }
 
   post<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>({
+    return this.request<T>(path, {
       method: 'POST',
       body: body === undefined ? undefined : JSON.stringify(body),
-    } as never)
+    })
   }
 
   patch<T>(path: string, body: unknown): Promise<T> {
-    return this.request<T>({
+    return this.request<T>(path, {
       method: 'PATCH',
       body: JSON.stringify(body),
-    } as never)
+    })
   }
 }
 
