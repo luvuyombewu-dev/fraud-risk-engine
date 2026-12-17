@@ -10,7 +10,7 @@ Focused replay test:
 ./mvnw -Dtest=ReplayServiceTest test
 ```
 
-Focused velocity Kafka end-to-end test (only when the dedicated test class is present and infrastructure is running):
+Focused velocity Kafka end-to-end test (requires PostgreSQL, Redis and Kafka):
 
 ```bash
 ./mvnw -Dtest=VelocityRiskKafkaEndToEndTest test
@@ -22,20 +22,41 @@ Outbox/Kafka end-to-end test:
 ./mvnw -Dtest=TransactionOutboxKafkaEndToEndTest test
 ```
 
+Administrator authentication and CSRF integration tests:
+
+```bash
+./mvnw -Dtest=RiskAdminSecurityIntegrationTest test
+```
+
 Complete backend suite:
 
 ```bash
-./mvnw test
+./mvnw --batch-mode verify
 ```
 
-Use `./mvnw clean test` only when a clean rebuild is needed. Do not hide output in a log file while diagnosing a failure. Record the final test totals, failures, errors, skips, and Maven `BUILD` result.
+Use `./mvnw clean verify` only when a clean rebuild is needed. Do not hide output in a log file while diagnosing a failure. Record the final test totals, failures, errors, skips, and Maven `BUILD` result.
+
+## GitHub Actions verification
+
+The workflow at `.github/workflows/ci.yml` runs on pushes and pull requests targeting `main` or `fix/project-structure`.
+
+It:
+1. Starts PostgreSQL, Redis and Kafka using Docker Compose.
+2. Waits for PostgreSQL, Redis and Kafka readiness.
+3. Runs the backend Maven `verify` lifecycle with Java 21.
+4. Installs the locked frontend dependencies with Node 22 and runs `npm run build`.
+5. Checks that local secret files, dependencies and generated build/cache/log files are not tracked.
+
+**Observed result on 17 December 2026:** CI passed for commit `3a447ff06f99b893f3d3b8ced8534a0ce8c40890`. Maven reported 125 tests, 0 failures, 0 errors and 0 skipped. The frontend build and repository-hygiene job also passed. The suite included the outbox/Kafka and velocity/Kafka end-to-end tests, replay tests, investigation controller tests and administrator security integration tests.
+
+CI uses synthetic test-only credentials. It does not read or upload a developer's local `.env` file.
 
 ## Frontend build
 
 Run from `frontend/`:
 
 ```bash
-npm install
+npm ci
 npm run build
 ```
 
@@ -120,16 +141,17 @@ npm run dev
 5. Verify mobile/small-screen layouts, loading states, empty states, and error handling.
 6. Sign out and verify the active API client/session state is cleared.
 
+**Known outstanding local browser issue:** On the developer's previous Chrome session, the CSRF fetch returned HTTP 401 even though credential-based curl and Node.js requests through the same Vite proxy returned HTTP 200. Browser login remains unverified. Inspect whether the browser's failed request includes an Authorization header (without copying the value) before changing security configuration.
+
 ## Evidence to retain
 
 For the final completion record, capture:
 
-- Maven compile result and total source files compiled.
-- Complete backend test totals and failed test names, if any.
-- Focused live Kafka/Redis test results.
+- GitHub Actions workflow link and commit SHA.
+- Maven test totals and failed test names, if any.
 - Flyway latest schema version and startup result.
-- `npm run build` exit status.
+- Frontend CI build status and local `npm run build` exit status.
 - Browser smoke-test results for each screen.
-- The API response samples for dashboard summary and transaction pagination, with credentials and customer-sensitive data redacted.
+- API response samples for dashboard summary and transaction pagination, with credentials and customer-sensitive data redacted.
 
-A test is complete only after the output has been observed on the user's working copy.
+A test is complete only after its output has been observed in the CI workflow or on the user's working copy.
