@@ -47,7 +47,9 @@ It:
 4. Installs the locked frontend dependencies with Node 22 and runs `npm run build`.
 5. Checks that local secret files, dependencies and generated build/cache/log files are not tracked.
 
-**Observed result on 17 December 2026:** CI passed for commit `3a447ff06f99b893f3d3b8ced8534a0ce8c40890`. Maven reported 125 tests, 0 failures, 0 errors and 0 skipped. The frontend build and repository-hygiene job also passed. The suite included the outbox/Kafka and velocity/Kafka end-to-end tests, replay tests, investigation controller tests and administrator security integration tests.
+**Latest observed result on 17 December 2026:** CI passed for source commit `233f0a2ac5fb8b9752ec1844e6f64f06e4cda3f8` on both the push and pull-request events. The [push run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50141942433) and [pull-request run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50141955787) both completed successfully. Maven reported **125 tests, 0 failures, 0 errors and 0 skipped**. PostgreSQL, Redis and Kafka readiness checks passed; frontend TypeScript/Vite production build passed; and repository hygiene passed. The suite included outbox/Kafka and velocity/Kafka end-to-end tests, replay tests, investigation controller tests and administrator security integration tests.
+
+The workflow now uses Node.js 24-compatible releases of `actions/checkout`, `actions/setup-java` and `actions/setup-node`. The previous Node.js 20 action-runtime deprecation warning is no longer present.
 
 CI uses synthetic test-only credentials. It does not read or upload a developer's local `.env` file.
 
@@ -141,7 +143,7 @@ npm run dev
 5. Verify mobile/small-screen layouts, loading states, empty states, and error handling.
 6. Sign out and verify the active API client/session state is cleared.
 
-**Known outstanding local browser issue:** On the developer's previous Chrome session, the CSRF fetch returned HTTP 401 even though credential-based curl and Node.js requests through the same Vite proxy returned HTTP 200. Browser login remains unverified. Inspect whether the browser's failed request includes an Authorization header (without copying the value) before changing security configuration.
+**Browser acceptance remains outstanding:** The earlier Chrome attempt returned HTTP 401 even though credential-based curl and Node.js requests through the same Vite proxy returned HTTP 200. The login form has since been changed to read the submitted username and password directly from the form using `FormData`, including explicit `name` attributes for both controls. This change passed the production build, but it has not yet been verified in the developer's actual Chrome session. Do not change the authentication or CSRF configuration unless a real browser test provides evidence that it is needed.
 
 ## Evidence to retain
 
