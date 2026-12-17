@@ -69,18 +69,31 @@ export default function App() {
   const [notice, setNotice] = useState<{ type: 'error' | 'success'; message: string } | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
-  const connect = async (event: FormEvent) => {
+  const connect = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setConnecting(true); setLoginError('')
-    const client = new ApiClient({ username: loginUsername.trim(), password: loginPassword })
+    const formData = new FormData(event.currentTarget)
+    const username = String(formData.get('username') ?? '').trim()
+    const password = String(formData.get('password') ?? '')
+
+    if (!username || !password) {
+      setLoginError('Enter both your risk administrator username and password.')
+      return
+    }
+
+    setConnecting(true)
+    setLoginError('')
+    const client = new ApiClient({ username, password })
+
     try {
       await client.get('/api/v1/csrf')
-      setCredentials({ username: loginUsername.trim(), password: loginPassword })
+      setCredentials({ username, password })
       setApi(client)
       setNotice({ type: 'success', message: 'Connected to the Fraud Risk Engine API.' })
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : 'Could not connect. Check credentials and backend availability.')
-    } finally { setConnecting(false) }
+    } finally {
+      setConnecting(false)
+    }
   }
 
   const notify = (type: 'error' | 'success', message: string) => {
@@ -117,8 +130,8 @@ export default function App() {
   </>
 }
 
-function LoginScreen({ username, password, setUsername, setPassword, onSubmit, busy, error }: { username: string; password: string; setUsername: (v: string) => void; setPassword: (v: string) => void; onSubmit: (e: FormEvent) => void; busy: boolean; error: string }) {
-  return <div className="login-screen"><div className="login-decoration"><div className="orb orb-one" /><div className="orb orb-two" /><div className="login-grid" /><div className="login-brand"><div className="brand-mark large"><Shield size={26} /></div><div><strong>FRAUD<span>/</span>RISK</strong><small>ENGINE CONSOLE</small></div></div><div className="login-message"><div className="eyebrow light">REAL-TIME RISK INTELLIGENCE</div><h1>Decisioning with<br /><span>confidence.</span></h1><p>Monitor transaction risk, manage investigations and validate rule strategies from one operational workspace.</p><div className="login-proof"><div><ShieldCheck size={17} /> Deterministic rule engine</div><div><Activity size={17} /> Event-driven processing</div><div><Database size={17} /> Auditable decision history</div></div></div><div className="login-bottom">SECURE OPERATIONS ENVIRONMENT <span>•</span> BUILD 1.0</div></div><div className="login-panel"><div className="login-card"><div className="eyebrow">WELCOME BACK</div><h2>Sign in to your workspace</h2><p className="login-subtitle">Use your configured risk administrator credentials.</p><form onSubmit={onSubmit} className="login-form"><label>Username<input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Risk administrator" required /></label><label>Password<input autoComplete="current-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" required /></label>{error && <div className="form-error"><AlertCircle size={15} />{error}</div>}<button className="primary-button full" type="submit" disabled={busy}>{busy ? <><RefreshCw size={16} className="spin" /> Connecting…</> : <>Authenticate <ArrowUpRight size={16} /></>}</button></form><div className="login-security"><LockKeyhole size={14} /><span>HTTP Basic authentication · CSRF protection · Credentials held in memory only</span></div></div><div className="login-panel-foot">Need access? Contact your system administrator.</div></div></div>
+function LoginScreen({ username, password, setUsername, setPassword, onSubmit, busy, error }: { username: string; password: string; setUsername: (v: string) => void; setPassword: (v: string) => void; onSubmit: (e: FormEvent<HTMLFormElement>) => void; busy: boolean; error: string }) {
+  return <div className="login-screen"><div className="login-decoration"><div className="orb orb-one" /><div className="orb orb-two" /><div className="login-grid" /><div className="login-brand"><div className="brand-mark large"><Shield size={26} /></div><div><strong>FRAUD<span>/</span>RISK</strong><small>ENGINE CONSOLE</small></div></div><div className="login-message"><div className="eyebrow light">REAL-TIME RISK INTELLIGENCE</div><h1>Decisioning with<br /><span>confidence.</span></h1><p>Monitor transaction risk, manage investigations and validate rule strategies from one operational workspace.</p><div className="login-proof"><div><ShieldCheck size={17} /> Deterministic rule engine</div><div><Activity size={17} /> Event-driven processing</div><div><Database size={17} /> Auditable decision history</div></div></div><div className="login-bottom">SECURE OPERATIONS ENVIRONMENT <span>•</span> BUILD 1.0</div></div><div className="login-panel"><div className="login-card"><div className="eyebrow">WELCOME BACK</div><h2>Sign in to your workspace</h2><p className="login-subtitle">Use your configured risk administrator credentials.</p><form onSubmit={onSubmit} className="login-form"><label>Username<input name="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Risk administrator" required /></label><label>Password<input name="password" autoComplete="current-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" required /></label>{error && <div className="form-error"><AlertCircle size={15} />{error}</div>}<button className="primary-button full" type="submit" disabled={busy}>{busy ? <><RefreshCw size={16} className="spin" /> Connecting…</> : <>Authenticate <ArrowUpRight size={16} /></>}</button></form><div className="login-security"><LockKeyhole size={14} /><span>HTTP Basic authentication · CSRF protection · Credentials held in memory only</span></div></div><div className="login-panel-foot">Need access? Contact your system administrator.</div></div></div>
 }
 
 function useLoad<T>(loader: () => Promise<T>, deps: unknown[]) {
