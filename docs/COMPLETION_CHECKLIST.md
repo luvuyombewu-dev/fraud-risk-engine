@@ -33,25 +33,28 @@ This document separates code present in the repository from checks that have act
 
 ## GitHub Actions verification (17 December 2026)
 
-The workflow passed for both the branch push and pull-request event on commit `3a447ff06f99b893f3d3b8ced8534a0ce8c40890`.
+The latest full workflow passed for both the branch push and pull-request events on commit `233f0a2ac5fb8b9752ec1844e6f64f06e4cda3f8`.
 
 - [x] Backend `./mvnw verify` completed with **125 tests, 0 failures, 0 errors, 0 skipped**.
-- [x] Backend verification ran with PostgreSQL, Redis and Kafka services; all three readiness checks passed.
+- [x] PostgreSQL, Redis and Kafka services all passed their readiness checks.
 - [x] Transaction outbox-to-Kafka end-to-end test passed.
 - [x] Velocity Kafka end-to-end test passed.
 - [x] Replay service tests passed.
 - [x] Investigation controller tests passed.
-- [x] New administrator security integration tests passed (valid configured admin, admin endpoint access, non-admin forbidden, and AJAX 401 without a browser Basic-auth challenge).
-- [x] Frontend `npm ci` and `npm run build` passed on Node 22.
-- [x] Repository hygiene check passed; no tracked root/local `.env`, dependency directories, build output, TypeScript cache or log files.
+- [x] Administrator security integration tests passed, including valid admin access, non-admin denial and AJAX 401 without a browser Basic-auth challenge.
+- [x] Frontend dependency installation, TypeScript check and Vite production build passed on Node 22.
+- [x] GitHub Actions upgraded to Node.js 24-compatible releases; the previous Node.js 20 action-runtime deprecation warning is no longer present.
+- [x] Repository hygiene passed; no tracked local `.env`, dependency directories, build output, TypeScript cache or log files.
+
+Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50141942433) · [pull-request workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50141955787).
 
 ## Remaining acceptance work
 
-- [ ] Verify administrator login in the developer's actual Chrome/browser session. Earlier browser attempts returned HTTP 401 even though credential-based curl and Node.js requests succeeded. Inspect the failed request's Authorization header presence without sharing its value.
+- [ ] Verify administrator login in the developer's actual Chrome/browser session. The form now reads named username/password controls with `FormData`; this code change passed CI, but browser acceptance has not yet been observed.
 - [ ] Verify all five frontend screens against the live local APIs.
-- [ ] Verify rule-set create/validate/publish/activate/rollback/retire actions through the UI.
+- [ ] Verify rule-set create/validate/publish/activate/rollback/retire actions through the UI; controls now follow the selected version's lifecycle state.
 - [ ] Verify investigation assignment, notes and resolution through the UI.
-- [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions through the UI.
+- [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions through the UI; the console now clears stale results and loads the selected run's results.
 - [ ] Verify dashboard summary and transaction-history screens display live database-backed values.
 - [ ] Review the final npm audit report and decide on dependency updates based on the actual advisory details.
 - [ ] Perform a clean local restart and repeat the infrastructure/backend/frontend smoke checks.
@@ -68,6 +71,6 @@ The workflow passed for both the branch push and pull-request event on commit `3
 
 - [x] Main source, database migrations, tests, frontend and project documentation committed to `fix/project-structure`.
 - [x] `.env`, dependency directories, build output and TypeScript build cache excluded from Git.
-- [x] GitHub Actions backend, frontend and repository-hygiene jobs passed on commit `3a447ff`.
+- [x] GitHub Actions backend, frontend and repository-hygiene jobs passed on commit `233f0a2`.
 - [x] Draft pull request #2 opened from `fix/project-structure` to `main`; it is mergeable and not merged.
 - [ ] Complete the remaining real-browser and UI acceptance checks before marking the project fully complete.
