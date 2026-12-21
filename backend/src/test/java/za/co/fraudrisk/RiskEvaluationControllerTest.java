@@ -80,7 +80,7 @@ class RiskEvaluationControllerTest {
         );
 
         MvcResult result = mockMvc.perform(
-                        post(
+                        adminPost(
                                 "/api/v1/transactions/{transactionId}/evaluate",
                                 transaction.getTransactionId()
                         )
@@ -154,12 +154,12 @@ class RiskEvaluationControllerTest {
                 "/api/v1/transactions/{transactionId}/evaluate";
 
         mockMvc.perform(
-                        post(endpoint, transaction.getTransactionId())
+                        adminPost(endpoint, transaction.getTransactionId())
                 )
                 .andExpect(status().isOk());
 
         MvcResult conflictResult = mockMvc.perform(
-                        post(endpoint, transaction.getTransactionId())
+                        adminPost(endpoint, transaction.getTransactionId())
                 )
                 .andExpect(status().isConflict())
                 .andReturn();
@@ -178,7 +178,7 @@ class RiskEvaluationControllerTest {
         UUID unknownTransactionId = UUID.randomUUID();
 
         MvcResult result = mockMvc.perform(
-                        post(
+                        adminPost(
                                 "/api/v1/transactions/{transactionId}/evaluate",
                                 unknownTransactionId
                         )
@@ -204,7 +204,7 @@ class RiskEvaluationControllerTest {
         );
 
         MvcResult result = mockMvc.perform(
-                        post(
+                        adminPost(
                                 "/api/v1/transactions/{transactionId}/evaluate",
                                 transaction.getTransactionId()
                         )
@@ -229,7 +229,7 @@ class RiskEvaluationControllerTest {
             String path,
             Object... uriVariables) {
         return org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                .post(path, uriVariables)
+                .adminPost(path, uriVariables)
                 .with(user("risk-admin").roles("RISK_ADMIN"))
                 .with(csrf());
     }
