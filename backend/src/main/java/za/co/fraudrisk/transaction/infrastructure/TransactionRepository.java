@@ -23,6 +23,18 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 
     Optional<Transaction> findByIdempotencyKey(String idempotencyKey);
 
+    /**
+     * Serializes requests using the same idempotency key across application
+     * instances. The PostgreSQL transaction-scoped lock is released on commit
+     * or rollback, before the next request checks for the existing transaction.
+     */
+    @Query(
+            value = "SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(:idempotencyKey, 0))",
+            nativeQuery = true
+    )
+    Integer lockIdempotencyKey(
+            @Param("idempotencyKey") String idempotencyKey);
+
     long countByStatus(TransactionStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
