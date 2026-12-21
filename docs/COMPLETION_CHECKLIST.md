@@ -31,22 +31,23 @@ This document separates code present in the repository from checks that have act
 - [x] Frontend production TypeScript/Vite build passed after the frontend patch.
 - [x] Credential-based curl and Node.js requests through Vite returned HTTP 200 for the CSRF and admin rule-set endpoints.
 
-## GitHub Actions verification (17 December 2026)
+## GitHub Actions verification (21 December 2026)
 
-The latest full workflow passed for both the branch push and pull-request events on commit `233f0a2ac5fb8b9752ec1844e6f64f06e4cda3f8`.
+The latest full workflow passed for both push and pull-request events on commit `14da574b859aa5c654e31987a4b1ab34802f145c`.
 
-- [x] Backend `./mvnw verify` completed with **125 tests, 0 failures, 0 errors, 0 skipped**.
+- [x] Backend `./mvnw verify` completed with **132 tests, 0 failures, 0 errors, 0 skipped**.
 - [x] PostgreSQL, Redis and Kafka services all passed their readiness checks.
 - [x] Transaction outbox-to-Kafka end-to-end test passed.
 - [x] Velocity Kafka end-to-end test passed.
 - [x] Replay service tests passed.
 - [x] Investigation controller tests passed.
-- [x] Administrator security integration tests passed, including valid admin access, non-admin denial and AJAX 401 without a browser Basic-auth challenge.
+- [x] Administrator authentication and CSRF tests passed.
+- [x] Customer and transaction access-control regression tests passed: only public intake POSTs are unauthenticated; customer management, transaction lookup and manual evaluation require the risk-admin role.
+- [x] Concurrent identical transaction submissions passed the idempotency regression test; PostgreSQL transaction-scoped advisory locking prevents the check-then-insert race.
 - [x] Frontend dependency installation, TypeScript check and Vite production build passed on Node 22.
-- [x] GitHub Actions upgraded to Node.js 24-compatible releases; the previous Node.js 20 action-runtime deprecation warning is no longer present.
-- [x] Repository hygiene passed; no tracked local `.env`, dependency directories, build output, TypeScript cache or log files.
+- [x] GitHub Actions repository-hygiene check passed; no tracked local `.env`, dependency directories, build output, TypeScript cache or log files.
 
-Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50141942433) · [pull-request workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50141955787).
+Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50887174932) · [pull-request workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50887189876).
 
 ## Remaining acceptance work
 
@@ -57,6 +58,7 @@ Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engi
 - [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions through the UI; the console now clears stale results and loads the selected run's results.
 - [ ] Verify dashboard summary and transaction-history screens display live database-backed values.
 - [ ] Review the final npm audit report and decide on dependency updates based on the actual advisory details.
+- [ ] Run a bounded replay performance test near the 5,000-transaction limit; replay currently runs synchronously in one database transaction.
 - [ ] Perform a clean local restart and repeat the infrastructure/backend/frontend smoke checks.
 
 ## Verification rules
@@ -71,6 +73,6 @@ Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engi
 
 - [x] Main source, database migrations, tests, frontend and project documentation committed to `fix/project-structure`.
 - [x] `.env`, dependency directories, build output and TypeScript build cache excluded from Git.
-- [x] GitHub Actions backend, frontend and repository-hygiene jobs passed on commit `233f0a2`.
+- [x] GitHub Actions backend, frontend and repository-hygiene jobs passed on commit `14da574` with 132 backend tests.
 - [x] Draft pull request #2 opened from `fix/project-structure` to `main`; it is mergeable and not merged.
 - [ ] Complete the remaining real-browser and UI acceptance checks before marking the project fully complete.
