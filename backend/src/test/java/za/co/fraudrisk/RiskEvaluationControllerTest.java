@@ -36,7 +36,8 @@ import za.co.fraudrisk.transaction.infrastructure.TransactionRepository;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -222,6 +223,15 @@ class RiskEvaluationControllerTest {
                 TransactionStatus.RECEIVED,
                 transaction.getStatus()
         );
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder adminPost(
+            String path,
+            Object... uriVariables) {
+        return org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post(path, uriVariables)
+                .with(user("risk-admin").roles("RISK_ADMIN"))
+                .with(csrf());
     }
 
     private RuleSetVersion createPublishedRuleSet(boolean enabled) {
