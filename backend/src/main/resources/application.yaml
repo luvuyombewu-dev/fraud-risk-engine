@@ -33,8 +33,9 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6380}
+      connect-timeout: 10s
       password: ${REDIS_PASSWORD:}
-      timeout: 2s
+      timeout: 10s
 
     web:
       pageable:
@@ -47,10 +48,17 @@ spring:
     consumer:
       group-id: fraud-risk-engine
       auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     producer:
       acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
         "[enable.idempotence]": true
+    listener:
+      ack-mode: record
 
 # Server
 server:
@@ -69,3 +77,9 @@ fraud-risk:
   scoring:
     review-threshold: ${FRAUD_RISK_REVIEW_THRESHOLD:30}
     block-threshold: ${FRAUD_RISK_BLOCK_THRESHOLD:70}
+  velocity:
+    # Rules can use windows up to 30 days. Redis indexes are rebuilt from PostgreSQL on a cache miss.
+    max-window-seconds: ${FRAUD_RISK_VELOCITY_MAX_WINDOW_SECONDS:2592000}
+  messaging:
+    outbox-poll-delay-ms: ${FRAUD_RISK_OUTBOX_POLL_DELAY_MS:1000}
+    outbox-initial-delay-ms: ${FRAUD_RISK_OUTBOX_INITIAL_DELAY_MS:5000}

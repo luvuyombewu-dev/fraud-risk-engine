@@ -1,10 +1,13 @@
 package za.co.fraudrisk;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -15,6 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -79,6 +83,51 @@ class RiskAdminSecurityConfigurationTest {
                                 .with(csrf())
                 )
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void customerListingRequiresRiskAdministrator() throws Exception {
+        mockMvc.perform(get("/api/v1/customers"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void customerLifecycleMutationRequiresRiskAdministrator() throws Exception {
+        mockMvc.perform(patch("/api/v1/customers/{customerId}/suspend", UUID.randomUUID())
+                        .with(csrf()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void transactionLookupRequiresRiskAdministrator() throws Exception {
+        mockMvc.perform(get("/api/v1/transactions/{transactionId}", UUID.randomUUID()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void manualTransactionEvaluationRequiresRiskAdministrator() throws Exception {
+        mockMvc.perform(post(
+                        "/api/v1/transactions/{transactionId}/evaluate",
+                        UUID.randomUUID())
+                        .with(csrf()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void publicTransactionIntakeDoesNotRequireAdministratorOrCsrf() throws Exception {
+        mockMvc.perform(post("/api/v1/transactions")
+                        .header("Idempotency-Key", "security-intake-test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void publicCustomerIntakeDoesNotRequireAdministratorOrCsrf() throws Exception {
+        mockMvc.perform(post("/api/v1/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

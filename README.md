@@ -1,159 +1,202 @@
 # Real-Time Fraud Detection and Transaction Risk Engine
 
-A deterministic, rule-based transaction risk engine built with Java and Spring Boot. It accepts synthetic transaction requests, evaluates configurable risk rules, calculates an explainable risk score, and records the resulting decision and matched rules.
+A rule-based transaction risk engine built with Java, Spring Boot, PostgreSQL, Redis and Apache Kafka. The application accepts transaction requests, evaluates configurable and versioned risk rules, records explainable decisions, and provides operational workflows for investigations and historical replay.
 
-This is an engineering portfolio project and demonstration system. Its deterministic rules are not a claim of production fraud-detection accuracy.
+This is an engineering portfolio project and demonstration system. Its deterministic rules are not a claim of production fraud-detection accuracy and the local HTTP Basic setup is not a production banking identity architecture.
+
+## Capabilities
+
+### Customer and transaction processing
+- Create, retrieve and paginate customers.
+- Suspend or close customers and reject duplicate customer references.
+- Accept transactions with validation and idempotency protection.
+- Persist transaction intake and evaluation state.
+- Prevent a retry with a reused idempotency key but a different payload.
+
+### Risk rules and decisions
+- Create versioned rule-set drafts and manage rules within a draft.
+- Validate rule conditions before publication.
+- Publish, activate, roll back and retire rule-set versions.
+- Evaluate enabled rules deterministically and cap the aggregate score at 100.
+- Produce explainable PASS, REVIEW or BLOCK decisions using configurable thresholds.
+- Persist decision outcomes, rule-set versions and matched-rule explanations.
+
+### Velocity monitoring and event processing
+- Maintain transaction-activity indexes in Redis for velocity evaluation.
+- Use PostgreSQL as the durable system of record and support index reconstruction paths.
+- Write transaction-created events to a transactional outbox.
+- Publish outbox events to Kafka and consume them asynchronously for risk evaluation.
+- Protect processing against duplicate event delivery.
+
+### Investigations
+- Create investigation cases for configured risk outcomes and allow manual case opening.
+- View case details, transaction snapshots, decision explanations and audit events.
+- Assign cases, add analyst notes and record fraud/legitimate/inconclusive resolutions.
+
+### Historical replay
+- Submit bounded occurrence-time replay runs against a published rule-set version.
+- Persist replay runs and individual result comparisons.
+- Keep replay results separate from live risk decisions.
+
+### Operations console
+- React and TypeScript console with Overview, Transactions, Investigations, Risk rules and Replay lab screens.
+- Dashboard summary and paginated transaction monitoring APIs.
+- HTTP Basic authentication for the configured risk administrator and CSRF protection for mutating requests.
+- Responsive layouts, loading states, empty states and API error feedback.
 
 ## Technology
 
-- Java 21
-- Spring Boot 4.1.2
-- Maven
-- PostgreSQL 18.6
-- Flyway database migrations
-- Redis 8.10.3
-- Apache Kafka 4.2.2
-- Docker Compose
+| Area | Technology |
+|---|---|
+| Backend | Java 21, Spring Boot 4.1.2, Spring Security |
+| Persistence | PostgreSQL 18.6, Spring Data JPA, Hibernate |
+| Migrations | Flyway |
+| Velocity cache/index | Redis 8.10.3 |
+| Event streaming | Apache Kafka 4.2.2 (KRaft) |
+| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS |
+| Infrastructure | Docker Compose |
+| Backend tests | JUnit 5, Spring Boot Test, Mockito |
 
-## Implemented capabilities
+## Architecture overview
 
-### Customer management
-- Create and retrieve customers.
-- Paginate customer records.
-- Suspend and close customers.
-- Reject duplicate customer references.
+1. A client submits a transaction with an idempotency key.
+2. The transaction and its outbox event are committed in PostgreSQL.
+3. The outbox relay publishes the event to Kafka.
+4. The Kafka consumer evaluates the transaction using the active published rule set and velocity context.
+5. The risk decision and matched-rule explanations are persisted.
+6. Review/block workflows can create an investigation case for analyst handling.
+7. The operations console reads administrative summary, transaction, investigation, rule-set and replay APIs.
+8. Historical replay evaluates stored transactions separately and does not replace original live decisions.
 
-### Transaction intake and evaluation
-- Create and retrieve transactions.
-- Associate transactions with customers and require an active customer.
-- Enforce idempotency keys and reject conflicting retries.
-- Validate transaction amount, currency and channel.
-- Evaluate received transactions against the explicitly active published rule-set version.
-- Persist risk decisions and matched-rule explanations.
-- Prevent a transaction from being evaluated more than once.
-
-### Risk rules and scoring
-- Create versioned rule-set drafts.
-- Create, retrieve, update and enable or disable rules within a draft.
-- Keep rule codes immutable and unique within each version.
-- Validate rule conditions using the same condition parser used during evaluation.
-- Sum matched rule scores with a cap of 100.
-- Determine PASS, REVIEW or BLOCK from configurable thresholds.
-- Persist the rule-set version and matched-rule details with each decision.
-
-### Rule-set lifecycle
-- Validate drafts before publication.
-- Publish valid drafts and freeze their rules.
-- Activate a published version explicitly.
-- Roll back to an older published version.
-- Retire a published version only when it is not active.
-- Keep one active version pointer for new evaluations.
-
-### Infrastructure foundation
-- PostgreSQL schema managed by Flyway.
-- Redis and Kafka connection configuration with connectivity tests.
-- Transactional outbox schema foundation.
-
-Redis-backed velocity processing, Kafka event consumption, replay tooling, investigation workflows and a dashboard are not represented as completed features in this backend implementation.
-
-## Architecture
-
-The backend uses modular packages and separates API, application, domain and infrastructure concerns across customer, transaction and risk capabilities.
-
-Risk evaluation is deterministic:
-1. A transaction is stored in the RECEIVED state.
-2. The engine loads the active published rule-set version.
-3. Enabled rules are evaluated in rule-code order.
-4. Matched rule scores are summed and capped at 100.
-5. The configured thresholds determine PASS, REVIEW or BLOCK.
-6. The decision and matched-rule explanations are persisted, and the transaction is marked EVALUATED.
-
-Only rule sets that pass validation can be published or activated through the administrator lifecycle API.
+PostgreSQL is the durable source of truth. Redis is used for velocity activity indexes, and Kafka carries asynchronous transaction-created events.
 
 ## Prerequisites
 
-- Java 21
-- Docker Desktop
-- Git
-- Git Bash
+- Java 21 or newer compatible JDK.
+- Docker Desktop with the Linux container engine.
+- Node.js 22 LTS and npm.
+- Git and Git Bash.
 
 ## Local setup
 
-1. Create your local environment file from the example:
+Clone the repository and create a local environment file:
 
-       cp .env.example .env
+```bash
+git clone https://github.com/luvuyombewu-dev/fraud-risk-engine.git
+cd fraud-risk-engine
+cp .env.example .env
+```
 
-2. Set the required database and risk-administrator values in `.env`. Do not commit this file.
+Edit `.env` locally. Set strong, unique values for database, Redis and risk administrator passwords. The administrator password must meet the backend's minimum length requirement. Never commit `.env`.
 
-3. Start the infrastructure from the repository root:
+Start PostgreSQL, Redis and Kafka:
 
-       docker compose up -d
+```bash
+docker compose up -d postgres redis kafka
+docker compose ps
+```
 
-4. Run the backend:
+Start the backend in a Git Bash terminal:
 
-       cd backend
-       set -a
-       source ../.env
-       set +a
-       ./mvnw spring-boot:run
+```bash
+cd backend
+set -a
+source ../.env
+set +a
+export DB_USERNAME=fraud_app
+export DB_HOST=127.0.0.1
+export REDIS_HOST=127.0.0.1
+export KAFKA_BOOTSTRAP_SERVERS=127.0.0.1:9093
+./mvnw spring-boot:run
+```
 
-Backend base URL: http://localhost:8081
+The backend listens on `http://127.0.0.1:8081`. Flyway validates and applies pending migrations at startup.
 
-## API reference
+In a second Git Bash terminal, install and start the frontend:
 
-### Customer API
+```bash
+cd frontend
+npm ci
+npm run build
+npm run dev
+```
 
-| Method | Endpoint | Purpose |
+Open `http://127.0.0.1:5173`. Vite proxies `/api` requests to the backend at `http://127.0.0.1:8081`.
+
+## Configuration
+
+Copy `.env.example` to `.env` and configure the following values locally:
+
+| Variable | Purpose | Default / example |
 |---|---|---|
-| POST | `/api/v1/customers` | Create a customer |
-| GET | `/api/v1/customers/{id}` | Retrieve a customer |
-| GET | `/api/v1/customers` | Paginated customer list |
-| PATCH | `/api/v1/customers/{id}/suspend` | Suspend a customer |
-| PATCH | `/api/v1/customers/{id}/close` | Close a customer |
+| `SERVER_PORT` | Backend HTTP port | `8081` |
+| `DB_HOST`, `DB_PORT` | PostgreSQL host and port | `localhost:5433` |
+| `DB_NAME` | Database name | `fraud_risk_engine` |
+| `DB_USERNAME`, `DB_PASSWORD` | Database credentials | Set locally |
+| `REDIS_HOST`, `REDIS_PORT` | Redis host and port | `localhost:6380` |
+| `REDIS_PASSWORD` | Redis authentication | Set locally |
+| `KAFKA_BOOTSTRAP_SERVERS` | Kafka bootstrap address | `127.0.0.1:9093` |
+| `RISK_ADMIN_USERNAME`, `RISK_ADMIN_PASSWORD` | Risk administrator | Set locally; use a strong password |
+| `FRAUD_RISK_REVIEW_THRESHOLD` | Review threshold | `30` |
+| `FRAUD_RISK_BLOCK_THRESHOLD` | Block threshold | `70` |
+| `FRAUD_RISK_VELOCITY_MAX_WINDOW_SECONDS` | Maximum velocity-rule window | `2592000` |
+| `FRAUD_RISK_OUTBOX_POLL_DELAY_MS` | Outbox relay polling delay | `1000` |
+| `FRAUD_RISK_OUTBOX_INITIAL_DELAY_MS` | Outbox relay initial delay | `5000` |
 
-### Transaction API
+The administrator password must contain at least 24 characters and no more than 72 UTF-8 bytes. Do not put real credentials in source files, documentation, screenshots or GitHub Actions workflow YAML.
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/v1/transactions` | Create a transaction |
-| GET | `/api/v1/transactions/{id}` | Retrieve a transaction |
-| POST | `/api/v1/transactions/{transactionId}/evaluate` | Evaluate a received transaction |
+## API and security
 
-### Administrator API
+The API is versioned under `/api/v1`. The principal areas are:
+- Customer and transaction intake: `/api/v1/customers`, `/api/v1/transactions`.
+- Rule-set administration: `/api/v1/admin/risk-rule-sets`.
+- Investigations: `/api/v1/admin/investigations`.
+- Replay: `/api/v1/admin/replays`.
+- Dashboard summary: `/api/v1/admin/dashboard/summary`.
+- Administrative transaction history: `/api/v1/admin/transactions`.
+- CSRF token: `/api/v1/csrf`.
 
-Administrator routes require an authenticated user with the `RISK_ADMIN` role. HTTP Basic credentials are configured using environment variables. Mutating administrator requests also require a CSRF token. Obtain one from `GET /api/v1/csrf`; it returns the token and creates a session. Preserve the `JSESSIONID` cookie and send the token in the `X-CSRF-TOKEN` header on mutating requests.
+Customer and transaction creation are public intake endpoints. Customer listing, lookup, suspension and closure; transaction lookup and manual evaluation; and all `/api/v1/admin/**` endpoints require the `RISK_ADMIN` role. The console sends HTTP Basic credentials and obtains a CSRF token before protected mutations. Public intake POSTs do not require a browser CSRF token. The token request and protected mutation must retain the same session cookie. The server remains the authorization boundary; hiding UI controls is not a substitute for backend authorization.
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/v1/csrf` | Obtain a CSRF token for API clients |
-| POST | `/api/v1/admin/risk-rule-sets` | Create a draft version |
-| GET | `/api/v1/admin/risk-rule-sets` | List versions |
-| GET | `/api/v1/admin/risk-rule-sets/{id}` | Retrieve a version |
-| POST | `/api/v1/admin/risk-rule-sets/{id}/rules` | Add a rule to a draft |
-| GET | `/api/v1/admin/risk-rule-sets/{id}/rules` | List rules in a version |
-| GET | `/api/v1/admin/risk-rule-sets/{id}/rules/{ruleId}` | Retrieve a rule |
-| PUT | `/api/v1/admin/risk-rule-sets/{id}/rules/{ruleId}` | Update a draft rule |
-| PATCH | `/api/v1/admin/risk-rule-sets/{id}/rules/{ruleId}/enabled` | Enable or disable a draft rule |
-| GET | `/api/v1/admin/risk-rule-sets/{id}/validate` | Validate a rule set |
-| POST | `/api/v1/admin/risk-rule-sets/{id}/publish` | Publish a valid draft |
-| POST | `/api/v1/admin/risk-rule-sets/{id}/activate` | Set the active version |
-| POST | `/api/v1/admin/risk-rule-sets/{id}/rollback` | Roll back to an older published version |
-| POST | `/api/v1/admin/risk-rule-sets/{id}/retire` | Retire an inactive published version |
-| GET | `/api/v1/admin/risk-rule-sets/active` | Retrieve the active version |
+See [docs/API_REFERENCE.md](docs/API_REFERENCE.md) for the endpoint inventory and [frontend/README.md](frontend/README.md) for console details.
 
-A rule-set validation failure returns HTTP 422 with structured validation issues. Invalid lifecycle transitions return HTTP 409.
+The local Basic authentication and Vite proxy are intended for development/demo use only. Any deployed environment must use HTTPS/TLS and a production identity/session design. Do not expose the Vite development server to untrusted networks.
 
-## Testing
+## Verification
 
-Run the backend test suite from the backend directory:
+Backend tests require PostgreSQL, Redis and Kafka to be running and environment variables to be loaded:
 
-    set -a
-    source ../.env
-    set +a
-    ./mvnw clean test
+```bash
+cd backend
+set -a
+source ../.env
+set +a
+export DB_USERNAME=fraud_app
+export DB_HOST=127.0.0.1
+export REDIS_HOST=127.0.0.1
+export KAFKA_BOOTSTRAP_SERVERS=127.0.0.1:9093
+./mvnw --batch-mode verify
+```
 
-The integration tests use the configured PostgreSQL, Redis and Kafka infrastructure. Keep local credentials in `.env`; use `.env.example` as the shareable template.
+Frontend production build:
 
-## Project status
+```bash
+cd frontend
+npm ci
+npm run build
+```
 
-The repository contains the backend foundation, customer and transaction APIs, deterministic risk evaluation, administrator rule management, and versioned rule-set lifecycle controls. The infrastructure groundwork for Redis and Kafka is present; stream processing, velocity features, investigation workflows, replay scenarios and a dashboard remain follow-on work.
+GitHub Actions runs backend verification with PostgreSQL, Redis and Kafka services and builds the frontend on pushes and pull requests.
+
+See [docs/TESTING_AND_ACCEPTANCE.md](docs/TESTING_AND_ACCEPTANCE.md) for the end-to-end acceptance scenarios and [docs/OPERATIONS_RUNBOOK.md](docs/OPERATIONS_RUNBOOK.md) for operational guidance.
+
+## Project limitations
+
+- The risk engine is deterministic and rule-based; the repository does not contain a trained fraud model or measured production false-positive/false-negative performance.
+- Synthetic or locally created data is for engineering demonstration and testing.
+- The UI's Basic authentication flow is not a production identity solution.
+- Load, resilience, replay-at-scale and production deployment characteristics still require environment-specific validation.
+
+## License
+
+No open-source license is declared in this repository. Unless a license is added, the repository should be treated as all rights reserved.

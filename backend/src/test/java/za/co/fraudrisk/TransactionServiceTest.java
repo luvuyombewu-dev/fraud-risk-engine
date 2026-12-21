@@ -17,6 +17,8 @@ import za.co.fraudrisk.transaction.domain.Transaction;
 import za.co.fraudrisk.transaction.domain.TransactionChannel;
 import za.co.fraudrisk.transaction.domain.TransactionStatus;
 import za.co.fraudrisk.transaction.infrastructure.TransactionRepository;
+import za.co.fraudrisk.messaging.infrastructure.OutboxEventRepository;
+import za.co.fraudrisk.messaging.application.TransactionCreatedEvent;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -39,6 +41,9 @@ class TransactionServiceTest {
     @Autowired
     private TransactionRepository transactionRepository;
 
+    @Autowired
+    private OutboxEventRepository outboxEventRepository;
+
     @Test
     void createsTransactionForActiveCustomer() {
 
@@ -57,6 +62,8 @@ class TransactionServiceTest {
         assertEquals(TransactionStatus.RECEIVED, transaction.getStatus());
         assertEquals(new BigDecimal("150.2500"), transaction.getAmount());
         assertEquals("ZAR", transaction.getCurrency());
+        assertEquals(1, outboxEventRepository.countByAggregateIdAndEventType(
+                transaction.getTransactionId(), TransactionCreatedEvent.EVENT_TYPE));
     }
 
     @Test
@@ -76,6 +83,8 @@ class TransactionServiceTest {
 
         assertEquals(first.getTransactionId(), retry.getTransactionId());
         assertEquals(countBefore + 1, transactionRepository.count());
+        assertEquals(1, outboxEventRepository.countByAggregateIdAndEventType(
+                first.getTransactionId(), TransactionCreatedEvent.EVENT_TYPE));
     }
 
     @Test
