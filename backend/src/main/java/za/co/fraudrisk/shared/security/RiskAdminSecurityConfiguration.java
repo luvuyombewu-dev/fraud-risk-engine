@@ -52,10 +52,9 @@ public class RiskAdminSecurityConfiguration {
                         // customer and transaction actions remain CSRF protected.
                         .ignoringRequestMatchers(request ->
                                 HttpMethod.POST.matches(request.getMethod())
-                                        && ("/api/v1/customers".equals(
-                                                request.getRequestURI())
-                                            || "/api/v1/transactions".equals(
-                                                request.getServletPath()))
+                                        && (request.getRequestURI().endsWith("/api/v1/customers")
+                                            || request.getRequestURI().endsWith(
+                                                "/api/v1/transactions"))
                         )
                 );
 
