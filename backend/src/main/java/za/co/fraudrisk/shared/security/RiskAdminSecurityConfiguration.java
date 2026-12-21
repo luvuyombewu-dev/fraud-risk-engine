@@ -53,7 +53,7 @@ public class RiskAdminSecurityConfiguration {
                         .ignoringRequestMatchers(request ->
                                 HttpMethod.POST.matches(request.getMethod())
                                         && ("/api/v1/customers".equals(
-                                                request.getServletPath())
+                                                request.getRequestURI())
                                             || "/api/v1/transactions".equals(
                                                 request.getServletPath()))
                         )
