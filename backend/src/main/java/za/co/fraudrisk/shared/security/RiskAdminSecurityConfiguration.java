@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.util.StringUtils;
 
 @Configuration
@@ -29,14 +31,31 @@ public class RiskAdminSecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/v1/admin/**")
                         .hasRole("RISK_ADMIN")
+                        // Customer and transaction creation are public intake APIs.
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/customers",
+                                "/api/v1/transactions")
+                        .permitAll()
+                        // Customer management, transaction lookup and manual
+                        // evaluation are restricted to risk administrators.
+                        .requestMatchers(
+                                "/api/v1/customers",
+                                "/api/v1/customers/**",
+                                "/api/v1/transactions/**")
+                        .hasRole("RISK_ADMIN")
                         .anyRequest()
                         .permitAll()
                 )
                 .httpBasic(Customizer.withDefaults())
                 .csrf(csrf -> csrf
+                        // Only public intake POSTs bypass CSRF. Administrative
+                        // customer and transaction actions remain CSRF protected.
                         .ignoringRequestMatchers(
-                                "/api/v1/customers/**",
-                                "/api/v1/transactions/**"
+                                new AntPathRequestMatcher(
+                                        "/api/v1/customers", "POST"),
+                                new AntPathRequestMatcher(
+                                        "/api/v1/transactions", "POST")
                         )
                 );
 
