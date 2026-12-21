@@ -54,6 +54,13 @@ Replay requests use a `ruleSetVersionId`, `fromOccurredAt`, and `throughOccurred
 
 The admin transaction endpoint accepts page/size/sort pagination parameters and the dashboard patch adds `status` and `customerId` filters. The actual controller/service code defines valid filter values and sort fields.
 
+## Authorization
+
+- Public intake: `POST /api/v1/customers` and `POST /api/v1/transactions`.
+- Risk administrator required: customer listing and lookup, customer suspension/closure, transaction lookup, manual transaction evaluation, and every `/api/v1/admin/**` endpoint.
+- Public intake POSTs are exempt from CSRF because they do not use the browser administrator session. All protected state-changing requests require a valid CSRF token.
+- Customer and transaction read/management endpoints must not be treated as public merely because the intake POST endpoints are public.
+
 ## CSRF
 
 | Method | Path | Purpose |
