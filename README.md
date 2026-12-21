@@ -156,7 +156,7 @@ The API is versioned under `/api/v1`. The principal areas are:
 - Administrative transaction history: `/api/v1/admin/transactions`.
 - CSRF token: `/api/v1/csrf`.
 
-Administrative endpoints require the `RISK_ADMIN` role. The console sends HTTP Basic credentials and obtains a CSRF token before mutating requests. The token request and subsequent mutation must retain the same session cookie. The server remains the authorization boundary; hiding UI controls is not a substitute for backend authorization.
+Customer and transaction creation are public intake endpoints. Customer listing, lookup, suspension and closure; transaction lookup and manual evaluation; and all `/api/v1/admin/**` endpoints require the `RISK_ADMIN` role. The console sends HTTP Basic credentials and obtains a CSRF token before protected mutations. Public intake POSTs do not require a browser CSRF token. The token request and protected mutation must retain the same session cookie. The server remains the authorization boundary; hiding UI controls is not a substitute for backend authorization.
 
 See [docs/API_REFERENCE.md](docs/API_REFERENCE.md) for the endpoint inventory and [frontend/README.md](frontend/README.md) for console details.
 
