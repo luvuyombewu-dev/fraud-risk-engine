@@ -45,6 +45,10 @@ public class TransactionService {
         validateIdempotencyKey(idempotencyKey);
         Objects.requireNonNull(command, "Transaction command is required.");
 
+        // A transaction-scoped PostgreSQL advisory lock closes the check-then-
+        // insert race for identical idempotency keys across application nodes.
+        transactionRepository.lockIdempotencyKey(idempotencyKey);
+
         var existing = transactionRepository.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
             Transaction transaction = existing.get();
