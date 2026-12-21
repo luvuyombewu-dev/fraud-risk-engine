@@ -16,7 +16,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.util.StringUtils;
 
 @Configuration
@@ -51,11 +50,12 @@ public class RiskAdminSecurityConfiguration {
                 .csrf(csrf -> csrf
                         // Only public intake POSTs bypass CSRF. Administrative
                         // customer and transaction actions remain CSRF protected.
-                        .ignoringRequestMatchers(
-                                new AntPathRequestMatcher(
-                                        "/api/v1/customers", "POST"),
-                                new AntPathRequestMatcher(
-                                        "/api/v1/transactions", "POST")
+                        .ignoringRequestMatchers(request ->
+                                HttpMethod.POST.matches(request.getMethod())
+                                        && ("/api/v1/customers".equals(
+                                                request.getServletPath())
+                                            || "/api/v1/transactions".equals(
+                                                request.getServletPath()))
                         )
                 );
 
