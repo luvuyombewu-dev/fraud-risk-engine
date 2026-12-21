@@ -25,7 +25,7 @@ Outbox/Kafka end-to-end test:
 Administrator authentication and CSRF integration tests:
 
 ```bash
-./mvnw -Dtest=RiskAdminSecurityIntegrationTest test
+./mvnw -Dtest=RiskAdminSecurityConfigurationTest,RiskAdminSecurityIntegrationTest test
 ```
 
 Complete backend suite:
@@ -69,6 +69,14 @@ npm run dev
 ```
 
 ## End-to-end acceptance scenarios
+
+### Security access control
+
+1. Confirm unauthenticated customer and transaction creation is accepted by the security layer and proceeds to request validation.
+2. Confirm customer listing, lookup, suspension and closure require the risk-admin role.
+3. Confirm transaction lookup and manual evaluation require the risk-admin role.
+4. Confirm protected state-changing requests reject missing CSRF tokens and accept valid tokens.
+5. Confirm all administrative endpoints reject unauthenticated and non-admin principals.
 
 ### A. Customer and transaction intake
 
