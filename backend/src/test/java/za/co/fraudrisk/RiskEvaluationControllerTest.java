@@ -229,7 +229,7 @@ class RiskEvaluationControllerTest {
             String path,
             Object... uriVariables) {
         return org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                .adminPost(path, uriVariables)
+                .post(path, uriVariables)
                 .with(user("risk-admin").roles("RISK_ADMIN"))
                 .with(csrf());
     }
