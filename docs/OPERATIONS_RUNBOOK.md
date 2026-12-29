@@ -86,3 +86,19 @@ Stop Spring Boot and Vite with `Ctrl+C` in their respective terminals. Infrastru
 6. Only change configuration when the failing component and cause are identified.
 
 Do not rotate Kafka cluster IDs, delete volumes, recreate databases, or change multiple timeouts in response to a generic connection warning.
+
+
+## Production backend profile (deployment configuration only)
+
+The default local profile is a developer/demo profile and uses an in-memory HTTP Basic administrator. It must not be exposed as a production API.
+
+For a backend deployment using the production security chain, configure all of the following through the deployment platform's secret/configuration manager:
+
+- `SPRING_PROFILES_ACTIVE=production`
+- `OIDC_ISSUER_URI`: exact issuer value expected in every access token's `iss` claim.
+- `OIDC_JWK_SET_URI`: trusted HTTPS JWKS endpoint used to verify token signatures.
+- `OIDC_AUDIENCE`: exact API audience required in the token's `aud` claim.
+
+The issuer must issue short-lived signed access tokens with a `roles` claim containing `RISK_ADMIN` for authorized operators. The API validates issuer, audience, signature, expiration and not-before claims. Production uses stateless Bearer authentication; HTTP Basic, form login and CSRF session tokens are disabled. Do not set the production profile until the OIDC provider configuration and token claims have been independently verified.
+
+The current React console remains a local Basic-auth demo client. Do not deploy it to production until it has a tested OIDC Authorization Code + PKCE integration and its API client uses access tokens instead of HTTP Basic credentials.

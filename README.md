@@ -41,14 +41,14 @@ This is an engineering portfolio project and demonstration system. Its determini
 ### Operations console
 - React and TypeScript console with Overview, Transactions, Investigations, Risk rules and Replay lab screens.
 - Dashboard summary and paginated transaction monitoring APIs.
-- HTTP Basic authentication for the configured risk administrator and CSRF protection for mutating requests.
+- Development profile: environment-configured HTTP Basic administrator with CSRF protection for browser mutations. Production profile: stateless OAuth 2.0 resource-server authentication using signed JWT bearer tokens, issuer/audience validation and explicit `RISK_ADMIN` role mapping.
 - Responsive layouts, loading states, empty states and API error feedback.
 
 ## Technology
 
 | Area | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1.3, Spring Security |
+| Backend | Java 21, Spring Boot 4.1.4, Spring Security |
 | Persistence | PostgreSQL 18.7, Spring Data JPA, Hibernate |
 | Migrations | Flyway |
 | Velocity cache/index | Redis 8.10.3 |
@@ -143,7 +143,7 @@ Copy `.env.example` to `.env` and configure the following values locally:
 | `FRAUD_RISK_OUTBOX_POLL_DELAY_MS` | Outbox relay polling delay | `1000` |
 | `FRAUD_RISK_OUTBOX_INITIAL_DELAY_MS` | Outbox relay initial delay | `5000` |
 
-The administrator password must contain at least 24 characters and no more than 72 UTF-8 bytes. Do not put real credentials in source files, documentation, screenshots or GitHub Actions workflow YAML. The in-memory HTTP Basic administrator is not a production identity provider.
+The administrator password must contain at least 24 characters and no more than 72 UTF-8 bytes. Do not put real credentials in source files, documentation, screenshots or GitHub Actions workflow YAML. The in-memory HTTP Basic administrator is available only outside the `production` profile. The `production` profile disables Basic/form login and requires an OIDC issuer, JWKS endpoint and expected token audience. The production SPA still requires an OIDC Authorization Code + PKCE login client before it can be deployed.
 
 ## API and security
 
@@ -160,7 +160,7 @@ Customer and transaction creation are public intake endpoints. Customer listing,
 
 See [docs/API_REFERENCE.md](docs/API_REFERENCE.md) for the endpoint inventory, [frontend/README.md](frontend/README.md) for console details, and [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) for the production deployment gate.
 
-The configured in-memory HTTP Basic administrator and Vite proxy are intended for development/demo use only. Actuator exposes health probes only; liveness and readiness are available at `/actuator/health/liveness` and `/actuator/health/readiness`. Unclassified API routes are denied by default. Any deployed environment must use HTTPS/TLS and a production identity/session design. Do not expose the Vite development server to untrusted networks.
+The configured in-memory HTTP Basic administrator and Vite proxy are intended for development/demo use only. For backend production mode, set `SPRING_PROFILES_ACTIVE=production` and configure `OIDC_ISSUER_URI`, `OIDC_JWK_SET_URI` and `OIDC_AUDIENCE`. The resource server validates issuer, audience and standard JWT time claims; only a signed token containing the `RISK_ADMIN` role can access administrative routes. The frontend login currently remains the development HTTP Basic client and must be replaced with an OIDC Authorization Code + PKCE client before production browser deployment. Actuator exposes health probes only; liveness and readiness are available at `/actuator/health/liveness` and `/actuator/health/readiness`. Unclassified API routes are denied by default. Any deployed environment must use HTTPS/TLS and a production identity/session design. Do not expose the Vite development server to untrusted networks.
 
 ## Verification
 

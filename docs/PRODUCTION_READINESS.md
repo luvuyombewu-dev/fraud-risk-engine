@@ -4,14 +4,15 @@
 
 The repository is a tested engineering portfolio/demo system. It is **not approved for real payment authorization, settlement, or production banking traffic**. A green CI run proves only the scenarios exercised by the automated tests; it does not establish operational resilience, regulatory compliance, fraud-model performance, or security under real deployment conditions.
 
-The local Docker Compose topology intentionally uses single-instance services and plaintext internal protocols for developer use. The administrator account is an environment-configured, in-memory HTTP Basic account. These are not production identity or high-availability designs.
+The local Docker Compose topology intentionally uses single-instance services and plaintext internal protocols for developer use. The administrator account used by the default local profile is an environment-configured, in-memory HTTP Basic account. The `production` backend profile supports JWT bearer validation, but the React UI is still configured for the local Basic demo and is not approved for production use. These are not a production-ready end-to-end identity or high-availability design.
 
 ## Hardening included in the source branch
 
-- Spring Boot upgraded to 4.1.3 to include the published 4.1.x security fixes.
+- Spring Boot upgraded to 4.1.4, the latest 4.1.x maintenance release.
 - PostgreSQL image updated to 18.7.
 - Vite and its React plugin moved to the patched Vite 8 line; CI uses Node 24 LTS and audits frontend dependencies.
-- API authorization denies unclassified routes by default. Only public customer/transaction intake, the CSRF token GET, health probes and explicitly role-protected administrative routes are allowed.
+- API authorization denies unclassified routes by default. Only public customer/transaction intake, health probes and explicitly role-protected administrative routes are allowed.
+- A separate `production` Spring Security profile uses stateless OAuth 2.0 bearer JWT authentication, validates issuer, audience and token time claims, maps explicit `roles` claims, rejects Basic/form authentication, and keeps the development HTTP Basic flow outside the production profile.
 - CSRF bypass is limited to the exact public intake POST paths.
 - Actuator exposes health only, with liveness and database-backed readiness probes; health details are not exposed.
 - Unhandled controller exceptions are logged server-side and return a generic 500 Problem Detail without exception details.
@@ -20,7 +21,8 @@ The local Docker Compose topology intentionally uses single-instance services an
 ## Mandatory gates before real production
 
 ### Identity and access control
-- Replace the demo in-memory HTTP Basic administrator with an approved OIDC/OAuth2 identity provider.
+- Configure the production resource server with the organization's issuer URL, JWKS endpoint and API audience; ensure the issuer emits short-lived signed access tokens containing the approved `roles` claim.
+- Implement and test the browser OIDC Authorization Code + PKCE login client; the current React console still uses the development HTTP Basic client and must not be deployed in production.
 - Require MFA, individual named accounts, role/permission mapping, access reviews, credential revocation, and immutable authentication/audit logs.
 - Protect administrative access behind a trusted network boundary and an API gateway. Never expose the development Vite server.
 
@@ -51,7 +53,8 @@ The local Docker Compose topology intentionally uses single-instance services an
 
 ## Release acceptance checklist
 
-- [ ] Production identity integration and authorization review approved.
+- [ ] Production OIDC provider configured and signed JWT issuer/audience/role claims verified.
+- [ ] React console uses a tested Authorization Code + PKCE flow and never sends HTTP Basic credentials in production.
 - [ ] TLS, private networking, gateway rate limiting and secrets management deployed.
 - [ ] Database/Kafka/Redis HA, backups and restore drills verified.
 - [ ] All dependency and container advisories reviewed and resolved or risk-accepted.
