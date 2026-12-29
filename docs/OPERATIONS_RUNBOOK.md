@@ -102,3 +102,14 @@ For a backend deployment using the production security chain, configure all of t
 The issuer must issue short-lived signed access tokens with a `roles` claim containing `RISK_ADMIN` for authorized operators. The API validates issuer, audience, signature, expiration and not-before claims. Production uses stateless Bearer authentication; HTTP Basic, form login and CSRF session tokens are disabled. Do not set the production profile until the OIDC provider configuration and token claims have been independently verified.
 
 The current React console remains a local Basic-auth demo client. Do not deploy it to production until it has a tested OIDC Authorization Code + PKCE integration and its API client uses access tokens instead of HTTP Basic credentials.
+
+
+## Build the backend container image
+
+From the repository root:
+
+```bash
+docker build --file backend/Dockerfile --tag fraud-risk-engine:local backend
+```
+
+The image contains the built executable JAR and a Java 21 JRE only. It runs as UID/GID 10001, listens on port 8081 and does not bundle PostgreSQL, Redis or Kafka. Supply the production profile and all database, cache, broker and OIDC settings through the deployment platform. Run the container behind a trusted HTTPS ingress and expose only the application port to the internal service network.
