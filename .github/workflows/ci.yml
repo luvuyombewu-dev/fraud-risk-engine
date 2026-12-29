@@ -90,6 +90,9 @@ jobs:
         working-directory: backend
         run: bash ./mvnw --batch-mode --no-transfer-progress verify
 
+      - name: Build non-root backend container image
+        run: docker build --file backend/Dockerfile --tag fraud-risk-engine:ci backend
+
       - name: Show infrastructure logs on failure
         if: failure()
         run: docker compose logs --no-color postgres redis kafka
