@@ -1,0 +1,9 @@
+server:
+  # Only enable this behind a trusted ingress that overwrites forwarded headers.
+  forward-headers-strategy: framework
+
+security:
+  oidc:
+    issuer-uri: ${OIDC_ISSUER_URI}
+    jwk-set-uri: ${OIDC_JWK_SET_URI}
+    audience: ${OIDC_AUDIENCE}

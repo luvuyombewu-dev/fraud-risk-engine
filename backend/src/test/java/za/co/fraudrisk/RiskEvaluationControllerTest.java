@@ -36,7 +36,8 @@ import za.co.fraudrisk.transaction.infrastructure.TransactionRepository;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -79,7 +80,7 @@ class RiskEvaluationControllerTest {
         );
 
         MvcResult result = mockMvc.perform(
-                        post(
+                        adminPost(
                                 "/api/v1/transactions/{transactionId}/evaluate",
                                 transaction.getTransactionId()
                         )
@@ -153,12 +154,12 @@ class RiskEvaluationControllerTest {
                 "/api/v1/transactions/{transactionId}/evaluate";
 
         mockMvc.perform(
-                        post(endpoint, transaction.getTransactionId())
+                        adminPost(endpoint, transaction.getTransactionId())
                 )
                 .andExpect(status().isOk());
 
         MvcResult conflictResult = mockMvc.perform(
-                        post(endpoint, transaction.getTransactionId())
+                        adminPost(endpoint, transaction.getTransactionId())
                 )
                 .andExpect(status().isConflict())
                 .andReturn();
@@ -177,7 +178,7 @@ class RiskEvaluationControllerTest {
         UUID unknownTransactionId = UUID.randomUUID();
 
         MvcResult result = mockMvc.perform(
-                        post(
+                        adminPost(
                                 "/api/v1/transactions/{transactionId}/evaluate",
                                 unknownTransactionId
                         )
@@ -203,7 +204,7 @@ class RiskEvaluationControllerTest {
         );
 
         MvcResult result = mockMvc.perform(
-                        post(
+                        adminPost(
                                 "/api/v1/transactions/{transactionId}/evaluate",
                                 transaction.getTransactionId()
                         )
@@ -222,6 +223,15 @@ class RiskEvaluationControllerTest {
                 TransactionStatus.RECEIVED,
                 transaction.getStatus()
         );
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder adminPost(
+            String path,
+            Object... uriVariables) {
+        return org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post(path, uriVariables)
+                .with(user("risk-admin").roles("RISK_ADMIN"))
+                .with(csrf());
     }
 
     private RuleSetVersion createPublishedRuleSet(boolean enabled) {

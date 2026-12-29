@@ -13,6 +13,7 @@ frontend/.vite/
 .env
 .env.*
 !.env.example
+!**/.env.example
 
 # IDE
 .idea/
@@ -29,3 +30,6 @@ Thumbs.db
 # Temporary files
 tmp/
 temp/
+
+# TypeScript build cache
+*.tsbuildinfo

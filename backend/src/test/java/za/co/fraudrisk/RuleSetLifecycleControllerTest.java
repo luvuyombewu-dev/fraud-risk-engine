@@ -66,6 +66,7 @@ class RuleSetLifecycleControllerTest {
         RiskEngineConfiguration initialConfiguration = configurationRepository
                 .findById(RiskEngineConfiguration.CONFIGURATION_ID)
                 .orElseThrow();
+
         UUID previousActiveVersionId =
                 initialConfiguration.getActiveRuleSetVersion() == null
                         ? null
@@ -102,6 +103,7 @@ class RuleSetLifecycleControllerTest {
         RiskEngineConfiguration configuration = configurationRepository
                 .findById(RiskEngineConfiguration.CONFIGURATION_ID)
                 .orElseThrow();
+
         UUID activeVersionId = configuration.getActiveRuleSetVersion() == null
                 ? null
                 : configuration.getActiveRuleSetVersion().getRuleSetVersionId();
@@ -133,6 +135,109 @@ class RuleSetLifecycleControllerTest {
                 "NO_RULES",
                 response.get("validation").get("issues").get(0).get("code").stringValue()
         );
+        assertEquals(
+                RuleSetStatus.DRAFT,
+                ruleSetVersionRepository.findById(draft.getRuleSetVersionId())
+                        .orElseThrow().getStatus()
+        );
+    }
+
+    @Test
+    void rejectsPublishingASetWithNoEnabledRulesAndReturnsValidationIssues()
+            throws Exception {
+
+        RuleSetVersion draft = createDraft(false);
+
+        ObjectNode condition = JsonNodeFactory.instance.objectNode();
+        condition.put("field", "amount");
+        condition.put("operator", "GT");
+        condition.put("value", 1000);
+
+        String ruleCode = "DISABLED_" + UUID.randomUUID()
+                .toString().replace("-", "").substring(0, 12).toUpperCase();
+
+        riskRuleRepository.saveAndFlush(
+                new RiskRule(
+                        draft,
+                        ruleCode,
+                        "Disabled lifecycle rule",
+                        "A disabled rule used to verify publication validation.",
+                        condition,
+                        45,
+                        false
+                )
+        );
+
+        MvcResult result = mockMvc.perform(
+                        post(ENDPOINT + "/{id}/publish", draft.getRuleSetVersionId())
+                                .with(user("risk-admin").roles("RISK_ADMIN"))
+                                .with(csrf())
+                )
+                .andExpect(status().isUnprocessableEntity())
+                .andReturn();
+
+        JsonNode response = readResponse(result);
+        JsonNode validation = response.get("validation");
+
+        assertEquals("Risk rule-set validation failed", response.get("title").stringValue());
+        assertFalse(validation.get("valid").booleanValue());
+        assertEquals(1, validation.get("totalRules").intValue());
+        assertEquals(0, validation.get("enabledRules").intValue());
+        assertEquals(
+                "NO_ENABLED_RULES",
+                validation.get("issues").get(0).get("code").stringValue()
+        );
+        assertEquals(
+                RuleSetStatus.DRAFT,
+                ruleSetVersionRepository.findById(draft.getRuleSetVersionId())
+                        .orElseThrow().getStatus()
+        );
+    }
+
+    @Test
+    void rejectsPublishingASetWithAnInvalidRuleConditionAndReturnsValidationIssues()
+            throws Exception {
+
+        RuleSetVersion draft = createDraft(false);
+
+        ObjectNode invalidCondition = JsonNodeFactory.instance.objectNode();
+        invalidCondition.put("field", "accountNumber");
+        invalidCondition.put("operator", "EQ");
+        invalidCondition.put("value", "12345");
+
+        String ruleCode = "INVALID_CONDITION_" + UUID.randomUUID()
+                .toString().replace("-", "").substring(0, 12).toUpperCase();
+
+        riskRuleRepository.saveAndFlush(
+                new RiskRule(
+                        draft,
+                        ruleCode,
+                        "Invalid lifecycle rule",
+                        "An invalid condition used to verify publication validation.",
+                        invalidCondition,
+                        45,
+                        true
+                )
+        );
+
+        MvcResult result = mockMvc.perform(
+                        post(ENDPOINT + "/{id}/publish", draft.getRuleSetVersionId())
+                                .with(user("risk-admin").roles("RISK_ADMIN"))
+                                .with(csrf())
+                )
+                .andExpect(status().isUnprocessableEntity())
+                .andReturn();
+
+        JsonNode response = readResponse(result);
+        JsonNode validation = response.get("validation");
+        JsonNode issue = validation.get("issues").get(0);
+
+        assertEquals("Risk rule-set validation failed", response.get("title").stringValue());
+        assertFalse(validation.get("valid").booleanValue());
+        assertEquals(1, validation.get("totalRules").intValue());
+        assertEquals(1, validation.get("enabledRules").intValue());
+        assertEquals(ruleCode, issue.get("ruleCode").stringValue());
+        assertEquals("INVALID_CONDITION", issue.get("code").stringValue());
         assertEquals(
                 RuleSetStatus.DRAFT,
                 ruleSetVersionRepository.findById(draft.getRuleSetVersionId())
@@ -244,8 +349,10 @@ class RuleSetLifecycleControllerTest {
     }
 
     private RuleSetVersion publishValidDraft() {
+
         RuleSetVersion draft = createDraft(true);
         lifecycleService.publish(draft.getRuleSetVersionId());
+
         return ruleSetVersionRepository.findById(draft.getRuleSetVersionId())
                 .orElseThrow();
     }
@@ -286,6 +393,7 @@ class RuleSetLifecycleControllerTest {
     }
 
     private JsonNode readResponse(MvcResult result) throws Exception {
+
         return objectMapper.readTree(
                 result.getResponse().getContentAsString()
         );
