@@ -143,7 +143,7 @@ Copy `.env.example` to `.env` and configure the following values locally:
 | `FRAUD_RISK_OUTBOX_POLL_DELAY_MS` | Outbox relay polling delay | `1000` |
 | `FRAUD_RISK_OUTBOX_INITIAL_DELAY_MS` | Outbox relay initial delay | `5000` |
 
-The administrator password must contain at least 24 characters and no more than 72 UTF-8 bytes. Do not put real credentials in source files, documentation, screenshots or GitHub Actions workflow YAML. The in-memory HTTP Basic administrator is available only outside the `production` profile. The `production` profile disables Basic/form login and requires an OIDC issuer, JWKS endpoint and expected token audience. The production SPA still requires an OIDC Authorization Code + PKCE login client before it can be deployed.
+The administrator password must contain at least 24 characters and no more than 72 UTF-8 bytes. Do not put real credentials in source files, documentation, screenshots or GitHub Actions workflow YAML. The in-memory HTTP Basic administrator is available only outside the `production` profile. The `production` profile disables Basic/form login and requires an OIDC issuer, JWKS endpoint and expected token audience. Set `VITE_OIDC_ENABLED=true` plus the client settings documented in `frontend/.env.example` to use the Authorization Code + PKCE console login. Access tokens are held in browser memory and sent as Bearer tokens; the console does not fall back to Basic authentication when OIDC mode is enabled.
 
 ## API and security
 
@@ -156,11 +156,11 @@ The API is versioned under `/api/v1`. The principal areas are:
 - Administrative transaction history: `/api/v1/admin/transactions`.
 - CSRF token: `/api/v1/csrf`.
 
-Customer and transaction creation are public intake endpoints. Customer listing, lookup, suspension and closure; transaction lookup and manual evaluation; and all `/api/v1/admin/**` endpoints require the `RISK_ADMIN` role. The console sends HTTP Basic credentials and obtains a CSRF token before protected mutations. Public intake POSTs do not require a browser CSRF token. The token request and protected mutation must retain the same session cookie. The server remains the authorization boundary; hiding UI controls is not a substitute for backend authorization.
+Customer and transaction creation are public intake endpoints. Customer listing, lookup, suspension and closure; transaction lookup and manual evaluation; and all `/api/v1/admin/**` endpoints require the `RISK_ADMIN` role. The local demo console sends HTTP Basic credentials and obtains a CSRF token before protected mutations. In production OIDC mode, the console uses Authorization Code + PKCE and explicit Bearer tokens; the stateless API does not use session cookies or CSRF tokens. Public intake POSTs remain unauthenticated at the application layer and must be protected by the production ingress/API gateway. The server remains the authorization boundary; hiding UI controls is not a substitute for backend authorization.
 
 See [docs/API_REFERENCE.md](docs/API_REFERENCE.md) for the endpoint inventory, [frontend/README.md](frontend/README.md) for console details, and [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) for the production deployment gate.
 
-The configured in-memory HTTP Basic administrator and Vite proxy are intended for development/demo use only. For backend production mode, set `SPRING_PROFILES_ACTIVE=production` and configure `OIDC_ISSUER_URI`, `OIDC_JWK_SET_URI` and `OIDC_AUDIENCE`. The resource server validates issuer, audience and standard JWT time claims; only a signed token containing the `RISK_ADMIN` role can access administrative routes. The frontend login currently remains the development HTTP Basic client and must be replaced with an OIDC Authorization Code + PKCE client before production browser deployment. Actuator exposes health probes only; liveness and readiness are available at `/actuator/health/liveness` and `/actuator/health/readiness`. Unclassified API routes are denied by default. Any deployed environment must use HTTPS/TLS and a production identity/session design. Do not expose the Vite development server to untrusted networks.
+The configured in-memory HTTP Basic administrator and Vite proxy are intended for development/demo use only. For backend production mode, set `SPRING_PROFILES_ACTIVE=production` and configure `OIDC_ISSUER_URI`, `OIDC_JWK_SET_URI` and `OIDC_AUDIENCE`. The resource server validates issuer, audience and standard JWT time claims; only a signed token containing the `RISK_ADMIN` role can access administrative routes. The frontend must be built with `VITE_OIDC_ENABLED=true`, an authority, a registered public client ID, and exact registered callback/logout URLs. The OIDC provider must issue API access tokens whose issuer, audience and `roles` claim match the backend production configuration. Actuator exposes health probes only; liveness and readiness are available at `/actuator/health/liveness` and `/actuator/health/readiness`. Unclassified API routes are denied by default. Any deployed environment must use HTTPS/TLS and a production identity/session design. Do not expose the Vite development server to untrusted networks.
 
 ## Verification
 
@@ -194,7 +194,7 @@ See [docs/TESTING_AND_ACCEPTANCE.md](docs/TESTING_AND_ACCEPTANCE.md) for the end
 
 - The risk engine is deterministic and rule-based; the repository does not contain a trained fraud model or measured production false-positive/false-negative performance.
 - Synthetic or locally created data is for engineering demonstration and testing.
-- The UI's Basic authentication flow is not a production identity solution.
+- The local demo Basic authentication flow is retained only for development; production mode uses the OIDC Authorization Code + PKCE client.
 - Load, resilience, replay-at-scale and production deployment characteristics still require environment-specific validation.
 
 ## License
