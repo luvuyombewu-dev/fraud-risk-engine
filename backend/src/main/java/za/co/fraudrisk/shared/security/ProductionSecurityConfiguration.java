@@ -1,5 +1,6 @@
 package za.co.fraudrisk.shared.security;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -84,11 +85,15 @@ public class ProductionSecurityConfiguration {
             @Value("${security.oidc.issuer-uri}") String issuerUri,
             @Value("${security.oidc.audience}") String audience) {
 
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+        String trustedJwkSetUri = requireHttpsEndpoint(jwkSetUri, "OIDC_JWK_SET_URI");
+        String trustedIssuerUri = requireHttpsEndpoint(issuerUri, "OIDC_ISSUER_URI");
+        String requiredAudience = requireAudience(audience);
+
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(trustedJwkSetUri).build();
         OAuth2TokenValidator<Jwt> issuerValidator =
-                JwtValidators.createDefaultWithIssuer(issuerUri);
+                JwtValidators.createDefaultWithIssuer(trustedIssuerUri);
         OAuth2TokenValidator<Jwt> audienceValidator = jwt ->
-                jwt.getAudience().contains(audience)
+                jwt.getAudience().contains(requiredAudience)
                         ? OAuth2TokenValidatorResult.success()
                         : OAuth2TokenValidatorResult.failure(new OAuth2Error(
                                 "invalid_token",
@@ -98,6 +103,36 @@ public class ProductionSecurityConfiguration {
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 issuerValidator, audienceValidator));
         return decoder;
+    }
+
+    static String requireHttpsEndpoint(String value, String settingName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(settingName + " must be configured.");
+        }
+
+        URI endpoint;
+        try {
+            endpoint = URI.create(value.trim());
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException(
+                    settingName + " must be a valid HTTPS URL.", exception);
+        }
+
+        if (!"https".equalsIgnoreCase(endpoint.getScheme())
+                || endpoint.getHost() == null
+                || endpoint.getUserInfo() != null) {
+            throw new IllegalStateException(
+                    settingName + " must be an HTTPS URL without embedded credentials.");
+        }
+
+        return endpoint.toString();
+    }
+
+    static String requireAudience(String audience) {
+        if (audience == null || audience.isBlank()) {
+            throw new IllegalStateException("OIDC_AUDIENCE must be configured.");
+        }
+        return audience.trim();
     }
 
     @Bean
