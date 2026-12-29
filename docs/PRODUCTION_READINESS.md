@@ -10,6 +10,7 @@ The local Docker Compose topology intentionally uses single-instance services an
 
 - Spring Boot upgraded to 4.1.4, the latest 4.1.x maintenance release.
 - PostgreSQL image updated to 18.7.
+- Added a multi-stage backend runtime image based on Java 21, with a dedicated non-root user; CI builds the image after backend verification.
 - Vite and its React plugin moved to the patched Vite 8 line; CI uses Node 24 LTS and audits frontend dependencies.
 - API authorization denies unclassified routes by default. Only public customer/transaction intake, health probes and explicitly role-protected administrative routes are allowed.
 - A separate `production` Spring Security profile uses stateless OAuth 2.0 bearer JWT authentication, validates issuer, audience and token time claims, maps explicit `roles` claims, rejects Basic/form authentication, and keeps the development HTTP Basic flow outside the production profile.
@@ -55,6 +56,7 @@ The local Docker Compose topology intentionally uses single-instance services an
 
 - [ ] Production OIDC provider configured and signed JWT issuer/audience/role claims verified.
 - [ ] Verify the production IdP integration, redirect URIs, sign-out endpoint, token renewal/expiry behavior and access-token role claims in the deployed environment.
+- [ ] Backend container image scanned, signed, stored in a trusted registry and deployed with a read-only root filesystem and resource limits.
 - [ ] TLS, private networking, gateway rate limiting and secrets management deployed.
 - [ ] Database/Kafka/Redis HA, backups and restore drills verified.
 - [ ] All dependency and container advisories reviewed and resolved or risk-accepted.
