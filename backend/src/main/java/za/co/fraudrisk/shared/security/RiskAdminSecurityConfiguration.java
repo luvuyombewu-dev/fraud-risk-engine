@@ -2,6 +2,8 @@ package za.co.fraudrisk.shared.security;
 
 import java.nio.charset.StandardCharsets;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,41 +30,46 @@ public class RiskAdminSecurityConfiguration {
 
         http
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/error")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/csrf")
+                        .permitAll()
                         .requestMatchers("/api/v1/admin/**")
                         .hasRole("RISK_ADMIN")
-                        // Customer and transaction creation are public intake APIs.
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/v1/customers",
                                 "/api/v1/transactions")
                         .permitAll()
-                        // Customer management, transaction lookup and manual
-                        // evaluation are restricted to risk administrators.
                         .requestMatchers(
                                 "/api/v1/customers",
                                 "/api/v1/customers/**",
+                                "/api/v1/transactions",
                                 "/api/v1/transactions/**")
                         .hasRole("RISK_ADMIN")
+                        // Unknown routes are denied until explicitly classified.
                         .anyRequest()
-                        .permitAll()
+                        .denyAll()
                 )
                 .httpBasic(Customizer.withDefaults())
                 .csrf(csrf -> csrf
-                        // Only public intake POSTs bypass CSRF. Administrative
-                        // customer and transaction actions remain CSRF protected.
-                        .ignoringRequestMatchers(request ->
-                                HttpMethod.POST.matches(request.getMethod())
-                                        && (request.getRequestURI().endsWith("/api/v1/customers")
-                                            || request.getServletPath().endsWith(
-                                                "/api/v1/customers")
-                                            || request.getRequestURI().endsWith(
-                                                "/api/v1/transactions")
-                                            || request.getServletPath().endsWith(
-                                                "/api/v1/transactions"))
-                        )
+                        .ignoringRequestMatchers(RiskAdminSecurityConfiguration::isPublicIntakePost)
                 );
 
         return http.build();
+    }
+
+    private static boolean isPublicIntakePost(HttpServletRequest request) {
+        if (!HttpMethod.POST.matches(request.getMethod())) {
+            return false;
+        }
+
+        String path = request.getServletPath();
+        return "/api/v1/customers".equals(path)
+                || "/api/v1/transactions".equals(path);
     }
 
     @Bean
@@ -82,12 +89,9 @@ public class RiskAdminSecurityConfiguration {
         if (usernameConfigured != passwordConfigured) {
             throw new IllegalStateException(
                     "Both risk administrator username and password "
-                            + "must be configured."
-            );
+                            + "must be configured.");
         }
 
-        // Fail closed: no administrator account exists until credentials
-        // are supplied through the environment.
         if (!usernameConfigured) {
             return new InMemoryUserDetailsManager();
         }
@@ -95,10 +99,8 @@ public class RiskAdminSecurityConfiguration {
         if (password.length() < 24
                 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalStateException(
-                    "Risk administrator password must contain "
-                            + "at least 24 characters and no more than "
-                            + "72 UTF-8 bytes."
-            );
+                    "Risk administrator password must contain at least 24 characters "
+                            + "and no more than 72 UTF-8 bytes.");
         }
 
         UserDetails administrator = User.builder()

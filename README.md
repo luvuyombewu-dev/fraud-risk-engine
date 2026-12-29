@@ -48,12 +48,12 @@ This is an engineering portfolio project and demonstration system. Its determini
 
 | Area | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1.2, Spring Security |
-| Persistence | PostgreSQL 18.6, Spring Data JPA, Hibernate |
+| Backend | Java 21, Spring Boot 4.1.3, Spring Security |
+| Persistence | PostgreSQL 18.7, Spring Data JPA, Hibernate |
 | Migrations | Flyway |
 | Velocity cache/index | Redis 8.10.3 |
 | Event streaming | Apache Kafka 4.2.2 (KRaft) |
-| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS |
+| Frontend | React 18, TypeScript, Vite 8, Tailwind CSS |
 | Infrastructure | Docker Compose |
 | Backend tests | JUnit 5, Spring Boot Test, Mockito |
 
@@ -74,7 +74,7 @@ PostgreSQL is the durable source of truth. Redis is used for velocity activity i
 
 - Java 21 or newer compatible JDK.
 - Docker Desktop with the Linux container engine.
-- Node.js 22 LTS and npm.
+- Node.js 24 LTS and npm.
 - Git and Git Bash.
 
 ## Local setup
@@ -143,7 +143,7 @@ Copy `.env.example` to `.env` and configure the following values locally:
 | `FRAUD_RISK_OUTBOX_POLL_DELAY_MS` | Outbox relay polling delay | `1000` |
 | `FRAUD_RISK_OUTBOX_INITIAL_DELAY_MS` | Outbox relay initial delay | `5000` |
 
-The administrator password must contain at least 24 characters and no more than 72 UTF-8 bytes. Do not put real credentials in source files, documentation, screenshots or GitHub Actions workflow YAML.
+The administrator password must contain at least 24 characters and no more than 72 UTF-8 bytes. Do not put real credentials in source files, documentation, screenshots or GitHub Actions workflow YAML. The in-memory HTTP Basic administrator is not a production identity provider.
 
 ## API and security
 
@@ -158,9 +158,9 @@ The API is versioned under `/api/v1`. The principal areas are:
 
 Customer and transaction creation are public intake endpoints. Customer listing, lookup, suspension and closure; transaction lookup and manual evaluation; and all `/api/v1/admin/**` endpoints require the `RISK_ADMIN` role. The console sends HTTP Basic credentials and obtains a CSRF token before protected mutations. Public intake POSTs do not require a browser CSRF token. The token request and protected mutation must retain the same session cookie. The server remains the authorization boundary; hiding UI controls is not a substitute for backend authorization.
 
-See [docs/API_REFERENCE.md](docs/API_REFERENCE.md) for the endpoint inventory and [frontend/README.md](frontend/README.md) for console details.
+See [docs/API_REFERENCE.md](docs/API_REFERENCE.md) for the endpoint inventory, [frontend/README.md](frontend/README.md) for console details, and [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) for the production deployment gate.
 
-The local Basic authentication and Vite proxy are intended for development/demo use only. Any deployed environment must use HTTPS/TLS and a production identity/session design. Do not expose the Vite development server to untrusted networks.
+The configured in-memory HTTP Basic administrator and Vite proxy are intended for development/demo use only. Actuator exposes health probes only; liveness and readiness are available at `/actuator/health/liveness` and `/actuator/health/readiness`. Unclassified API routes are denied by default. Any deployed environment must use HTTPS/TLS and a production identity/session design. Do not expose the Vite development server to untrusted networks.
 
 ## Verification
 

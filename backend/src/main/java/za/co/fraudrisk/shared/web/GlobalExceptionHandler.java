@@ -3,6 +3,9 @@ package za.co.fraudrisk.shared.web;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -28,6 +31,8 @@ import za.co.fraudrisk.transaction.application.TransactionNotFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(CustomerNotFoundException.class)
     public ProblemDetail handleCustomerNotFound(CustomerNotFoundException exception) {
@@ -157,6 +162,15 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 "Duplicate risk rule code",
                 exception.getMessage());
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail handleUnexpectedException(Exception exception) {
+        log.error("Unhandled request failure", exception);
+        return createProblem(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Internal server error",
+                "An unexpected server error occurred.");
     }
 
     private ProblemDetail createProblem(HttpStatus status, String title, String detail) {

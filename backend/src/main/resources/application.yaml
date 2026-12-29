@@ -2,6 +2,8 @@
 spring:
   application:
     name: fraud-risk-engine
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 
   # PostgreSQL
   datasource:
@@ -63,6 +65,28 @@ spring:
 # Server
 server:
   port: ${SERVER_PORT:8081}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+# Management and health probes
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
 
 # Logging
 logging:

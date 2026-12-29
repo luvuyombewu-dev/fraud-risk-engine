@@ -35,6 +35,20 @@ class RiskAdminSecurityConfigurationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+
+    @Test
+    void deniesUnclassifiedRoutesByDefault() throws Exception {
+        mockMvc.perform(get("/api/v1/unclassified-route"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void exposesLivenessProbeWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
     @Test
     void rejectsUnauthenticatedAdminRequest() throws Exception {
 
