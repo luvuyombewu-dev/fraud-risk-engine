@@ -75,6 +75,26 @@ public class VelocityRiskService {
     public VelocityEvaluationContext evaluate(
             Transaction transaction,
             List<RiskRule> rules) {
+        return evaluate(transaction, rules, true);
+    }
+
+    /**
+     * Evaluates historical replay velocity from PostgreSQL only.
+     *
+     * Replay timestamps can be older than the live Redis retention window.
+     * Rebuilding a live sorted-set index from historical data would discard
+     * newer activity, so replay must never read or repair the live cache.
+     */
+    public VelocityEvaluationContext evaluateForReplay(
+            Transaction transaction,
+            List<RiskRule> rules) {
+        return evaluate(transaction, rules, false);
+    }
+
+    private VelocityEvaluationContext evaluate(
+            Transaction transaction,
+            List<RiskRule> rules,
+            boolean useRedis) {
 
         Objects.requireNonNull(transaction, "Transaction is required.");
         Objects.requireNonNull(rules, "Risk rules are required.");
@@ -123,8 +143,14 @@ public class VelocityRiskService {
                 new EnumMap<>(VelocityMetric.Scope.class);
 
         // Load only the largest window actually required for each scope.
-        requiredWindows.forEach((scope, window) ->
-                activities.put(scope, loadActivities(transaction, scope, window)));
+        requiredWindows.forEach((scope, window) -> {
+            Instant through = transaction.getOccurredAt();
+            Instant from = through.minusSeconds(window);
+            List<Activity> scopedActivities = useRedis
+                    ? loadActivities(transaction, scope, window)
+                    : toActivities(loadFromDatabase(transaction, scope, from, through));
+            activities.put(scope, scopedActivities);
+        });
 
         Map<VelocityMetricKey, BigDecimal> values = new HashMap<>();
         Instant transactionTime = transaction.getOccurredAt();

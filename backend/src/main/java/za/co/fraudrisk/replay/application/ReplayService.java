@@ -143,7 +143,7 @@ public class ReplayService {
 
                 for (Transaction transaction : transactions) {
                     VelocityEvaluationContext velocityContext =
-                            velocityRiskService.evaluate(transaction, rules);
+                            velocityRiskService.evaluateForReplay(transaction, rules);
                     RiskEvaluationResult evaluation = riskRuleEvaluator.evaluate(
                             transaction, rules, velocityContext);
 

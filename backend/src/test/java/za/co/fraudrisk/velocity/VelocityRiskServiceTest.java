@@ -55,6 +55,40 @@ class VelocityRiskServiceTest {
                 MAX_WINDOW_SECONDS);
     }
 
+
+    @Test
+    void replayVelocityEvaluationUsesPostgresWithoutReadingOrRepairingRedis() {
+        Instant now = Instant.parse("2026-11-30T10:00:00.123456Z");
+        UUID customerId = UUID.randomUUID();
+        UUID currentId = UUID.randomUUID();
+        UUID previousId = UUID.randomUUID();
+
+        Transaction current = transaction(
+                currentId, customerId, now,
+                new BigDecimal("250.00"), "ZAR", "REPLAY-INSTRUMENT", "REPLAY-DEVICE");
+        Transaction previous = history(
+                previousId, now.minusSeconds(30),
+                new BigDecimal("100.00"), "ZAR");
+
+        when(transactionRepository
+                .findByCustomer_CustomerIdAndOccurredAtBetweenOrderByOccurredAtDesc(
+                        eq(customerId), eq(now.minusSeconds(300)), eq(now)))
+                .thenReturn(List.of(current, previous));
+
+        VelocityEvaluationContext context = velocityRiskService.evaluateForReplay(
+                current,
+                List.of(rule("customerTransactionCount", 300)));
+
+        assertEquals(
+                new BigDecimal("2"),
+                context.valueFor(new VelocityMetricKey(
+                        VelocityMetric.CUSTOMER_TRANSACTION_COUNT, 300)).orElseThrow());
+
+        verify(sortedSetOperations, never()).rangeByScore(anyString(), anyDouble(), anyDouble());
+        verify(sortedSetOperations, never()).add(anyString(), anyString(), anyDouble());
+        verify(redisTemplate, never()).delete(anyString());
+    }
+
     @Test
     void rebuildsAnIncompleteRedisIndexFromPostgresAndCountsCurrentTransactionOnce() {
         Instant now = Instant.parse("2026-11-30T10:00:00.123456Z");

@@ -119,7 +119,7 @@ class ReplayServiceTest {
         when(riskDecisionRepository.findAllByTransactionIds(List.of(transactionId)))
                 .thenReturn(List.of());
         VelocityEvaluationContext emptyContext = VelocityEvaluationContext.empty();
-        when(velocityRiskService.evaluate(transaction, List.of(rule)))
+        when(velocityRiskService.evaluateForReplay(transaction, List.of(rule)))
                 .thenReturn(emptyContext);
         when(riskRuleEvaluator.evaluate(transaction, List.of(rule), emptyContext))
                 .thenReturn(new RiskEvaluationResult(0, RiskOutcome.PASS, List.of()));
@@ -135,6 +135,8 @@ class ReplayServiceTest {
         assertEquals(0, response.reviewCount());
         assertEquals(0, response.blockCount());
         verify(replayResultRepository).saveAll(any());
+        verify(velocityRiskService).evaluateForReplay(transaction, List.of(rule));
+        verify(velocityRiskService, never()).evaluate(transaction, List.of(rule));
         verify(riskDecisionRepository, never()).save(any());
         verify(transactionRepository, never()).save(any());
     }
