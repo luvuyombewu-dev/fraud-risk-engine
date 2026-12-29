@@ -38,7 +38,8 @@ class RiskAdminSecurityConfigurationTest {
 
     @Test
     void deniesUnclassifiedRoutesByDefault() throws Exception {
-        mockMvc.perform(get("/api/v1/unclassified-route"))
+        mockMvc.perform(get("/api/v1/unclassified-route")
+                        .with(user("ordinary-user").roles("USER")))
                 .andExpect(status().isForbidden());
     }
 
