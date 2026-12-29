@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js and npm.
+- Node.js 24.24.0 LTS or newer and npm.
 - The Fraud Risk Engine backend running on `http://127.0.0.1:8081` (the target in `vite.config.ts`).
 - An administrative user with the required backend authority.
 
@@ -10,7 +10,7 @@
 
 ```bash
 cd ~/Desktop/fraud-risk-engine/frontend
-npm install
+npm ci
 npm run build
 npm run dev
 ```

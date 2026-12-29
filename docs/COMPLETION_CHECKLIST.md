@@ -31,23 +31,21 @@ This document separates code present in the repository from checks that have act
 - [x] Frontend production TypeScript/Vite build passed after the frontend patch.
 - [x] Credential-based curl and Node.js requests through Vite returned HTTP 200 for the CSRF and admin rule-set endpoints.
 
-## GitHub Actions verification (21 December 2026)
+## GitHub Actions verification (29 December 2026)
 
-The latest full workflow passed for both push and pull-request events on commit `14da574b859aa5c654e31987a4b1ab34802f145c`.
+Latest full verification passed for both push and pull-request events on commit
+`20340fee49647e92752d347564625bbf9e38a24b`.
 
-- [x] Backend `./mvnw verify` completed with **132 tests, 0 failures, 0 errors, 0 skipped**.
-- [x] PostgreSQL, Redis and Kafka services all passed their readiness checks.
-- [x] Transaction outbox-to-Kafka end-to-end test passed.
-- [x] Velocity Kafka end-to-end test passed.
-- [x] Replay service tests passed.
-- [x] Investigation controller tests passed.
-- [x] Administrator authentication and CSRF tests passed.
-- [x] Customer and transaction access-control regression tests passed: only public intake POSTs are unauthenticated; customer management, transaction lookup and manual evaluation require the risk-admin role.
-- [x] Concurrent identical transaction submissions passed the idempotency regression test; PostgreSQL transaction-scoped advisory locking prevents the check-then-insert race.
-- [x] Frontend dependency installation, TypeScript check and Vite production build passed on Node 22.
-- [x] GitHub Actions repository-hygiene check passed; no tracked local `.env`, dependency directories, build output, TypeScript cache or log files.
+- [x] Backend `./mvnw verify`: **135 tests, 0 failures, 0 errors, 0 skipped**; Maven reported `BUILD SUCCESS`.
+- [x] PostgreSQL 18.7, Redis 8.10.3 and Kafka 4.2.2 started and passed CI readiness checks.
+- [x] Outbox/Kafka and velocity/Kafka end-to-end tests passed.
+- [x] Replay regression test passed: historical velocity evaluation reads PostgreSQL without reading or modifying the live Redis index.
+- [x] Administrator security tests passed, including public intake CSRF handling, default-deny routing, role enforcement and the liveness probe.
+- [x] Frontend dependency installation, `npm audit --audit-level=high`, TypeScript check and Vite 8 production build passed on Node 24.24.0.
+- [x] Repository hygiene passed; local secrets and generated files are not tracked.
 
-Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50887174932) · [pull-request workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50887189876).
+Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52597867221) · [pull-request workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52597875418).
+
 
 ## Remaining acceptance work
 
@@ -55,9 +53,9 @@ Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engi
 - [ ] Verify all five frontend screens against the live local APIs.
 - [ ] Verify rule-set create/validate/publish/activate/rollback/retire actions through the UI; controls now follow the selected version's lifecycle state.
 - [ ] Verify investigation assignment, notes and resolution through the UI.
-- [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions through the UI; the console now clears stale results and loads the selected run's results.
+- [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions through the UI; backend replay/velocity isolation is covered by automated regression tests.
 - [ ] Verify dashboard summary and transaction-history screens display live database-backed values.
-- [ ] Review the final npm audit report and decide on dependency updates based on the actual advisory details.
+- [x] Upgrade the identified Spring Boot, PostgreSQL and Vite dependency versions; the current frontend dependency audit passes with no high-severity finding.
 - [ ] Run a bounded replay performance test near the 5,000-transaction limit; replay currently runs synchronously in one database transaction.
 - [ ] Perform a clean local restart and repeat the infrastructure/backend/frontend smoke checks.
 
@@ -66,13 +64,13 @@ Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engi
 - A successful Java compile is not the same as a successful Maven test suite.
 - A successful frontend build is not the same as successful browser authentication or API integration.
 - A running Kafka container is not, by itself, proof that outbox events are being consumed; the CI end-to-end tests provide automated evidence for the tested scenarios.
-- A replay source implementation is not, by itself, proof of every historical replay edge case or live-decision isolation.
+- Historical replay now reads velocity history directly from PostgreSQL and has a regression test proving it does not access or repair the live Redis index. Browser and production-scale acceptance still require separate evidence.
 - Browser login and full UI acceptance must be observed in a real running environment before the project is declared fully complete.
 
 ## Repository delivery
 
 - [x] Main source, database migrations, tests, frontend and project documentation committed to `fix/project-structure`.
 - [x] `.env`, dependency directories, build output and TypeScript build cache excluded from Git.
-- [x] GitHub Actions backend, frontend and repository-hygiene jobs passed on commit `14da574` with 132 backend tests.
+- [x] GitHub Actions backend, frontend security-audit/build and repository-hygiene jobs passed on commit `20340fee49647e92752d347564625bbf9e38a24b` with 135 backend tests.
 - [x] Draft pull request #2 opened from `fix/project-structure` to `main`; it is mergeable and not merged.
 - [ ] Complete the remaining real-browser and UI acceptance checks before marking the project fully complete.

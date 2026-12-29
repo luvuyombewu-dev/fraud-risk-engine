@@ -51,15 +51,17 @@ Do not run `cat ../.env`, `env`, `printenv`, or commands that echo password valu
 
 Keep this terminal open while using the frontend. The Vite development proxy in `frontend/vite.config.ts` forwards `/api` requests to `http://127.0.0.1:8081`. Confirm the backend's configured port in `backend/src/main/resources/application.yaml` if the local configuration changes.
 
-Flyway applies pending migrations during application startup. The replay module adds migration `V6__create_transaction_replay.sql`; verify startup logs show successful validation/migration before using the replay API. Do not manually insert a Flyway history row or edit a migration that has already been applied.
+Flyway applies pending migrations during application startup. The replay module adds migration `V6__create_transaction_replay.sql`; verify startup logs show successful validation/migration before using the replay API. Do not manually insert a Flyway history row or edit a migration that has already been applied. In a separate Git Bash terminal, check `curl -fsS http://127.0.0.1:8081/actuator/health/liveness` and `curl -fsS http://127.0.0.1:8081/actuator/health/readiness`; readiness includes the PostgreSQL dependency.
 
 ## 5. Start the frontend
+
+Use Node.js 24.24.0 LTS or newer, as required by the Vite 8 toolchain.
 
 Open a second Git Bash terminal:
 
 ```bash
 cd ~/Desktop/fraud-risk-engine/frontend
-npm install
+npm ci
 npm run build
 npm run dev
 ```

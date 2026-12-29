@@ -44,12 +44,12 @@ It:
 1. Starts PostgreSQL, Redis and Kafka using Docker Compose.
 2. Waits for PostgreSQL, Redis and Kafka readiness.
 3. Runs the backend Maven `verify` lifecycle with Java 21.
-4. Installs the locked frontend dependencies with Node 22 and runs `npm run build`.
+4. Installs the locked frontend dependencies with Node 24.24.0, runs `npm audit --audit-level=high`, then type-checks and builds with Vite 8.
 5. Checks that local secret files, dependencies and generated build/cache/log files are not tracked.
 
-**Latest observed result on 21 December 2026:** CI passed for source commit `14da574b859aa5c654e31987a4b1ab34802f145c` on both the push and pull-request events. The [push run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50887174932) and [pull-request run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/50887189876) both completed successfully. Maven reported **132 tests, 0 failures, 0 errors and 0 skipped**. PostgreSQL, Redis and Kafka readiness checks passed; frontend TypeScript/Vite production build passed; and repository hygiene passed. The suite includes the customer/transaction authorization regression tests and a concurrent idempotency-key test, in addition to outbox/Kafka and velocity/Kafka end-to-end tests, replay tests, investigation controller tests and administrator security integration tests.
+**Latest observed result on 29 December 2026:** CI passed for commit `20340fee49647e92752d347564625bbf9e38a24b` on both the push and pull-request events. The [push run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52597867221) and [pull-request run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52597875418) both completed successfully. Maven reported **135 tests, 0 failures, 0 errors and 0 skipped**. PostgreSQL, Redis and Kafka readiness checks passed. The frontend dependency audit, TypeScript check and Vite 8 production build passed on Node 24.24.0, and repository hygiene passed.
 
-The workflow now uses Node.js 24-compatible releases of `actions/checkout`, `actions/setup-java` and `actions/setup-node`. The previous Node.js 20 action-runtime deprecation warning is no longer present.
+The suite includes customer/transaction access-control tests, public intake CSRF behavior, default-deny routing, health probes, concurrent idempotency, outbox/Kafka and velocity/Kafka end-to-end processing, historical replay velocity isolation, investigation tests and administrator security integration tests.
 
 CI uses synthetic test-only credentials. It does not read or upload a developer's local `.env` file.
 
