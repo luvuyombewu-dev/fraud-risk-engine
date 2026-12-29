@@ -85,14 +85,15 @@ export default function App() {
 
   useEffect(() => {
     if (!oidcEnabled) return
-    if (!oidcManager) {
+    const manager = oidcManager
+    if (!manager) {
       setLoginError(oidcConfigurationError)
       return
     }
 
     let active = true
     const clearExpiredSession = () => {
-      void oidcManager.removeUser()
+      void manager.removeUser()
       if (active) {
         setCredentials(null)
         setApi(null)
@@ -100,7 +101,7 @@ export default function App() {
         setLoginError('Your access token expired. Sign in again to continue.')
       }
     }
-    oidcManager.events.addAccessTokenExpired(clearExpiredSession)
+    manager.events.addAccessTokenExpired(clearExpiredSession)
 
     const restoreSession = async () => {
       setConnecting(true)
@@ -108,19 +109,19 @@ export default function App() {
         if (window.location.pathname === '/auth/callback') {
           // React StrictMode replays effects in development; share one callback
           // exchange so the one-time OIDC state cannot be consumed twice.
-          oidcCallbackPromise.current ??= oidcManager.signinRedirectCallback()
+          oidcCallbackPromise.current ??= manager.signinRedirectCallback()
           const user = await oidcCallbackPromise.current
           window.history.replaceState({}, document.title, '/')
           if (active) activateOidcUser(user)
           return
         }
 
-        const user = await oidcManager.getUser()
+        const user = await manager.getUser()
         if (!active) return
         if (user && !user.expired && user.access_token) {
           activateOidcUser(user)
         } else if (user) {
-          await oidcManager.removeUser()
+          await manager.removeUser()
         }
       } catch (error) {
         if (active) setLoginError(error instanceof Error
@@ -134,7 +135,7 @@ export default function App() {
     void restoreSession()
     return () => {
       active = false
-      oidcManager.events.removeAccessTokenExpired(clearExpiredSession)
+      manager.events.removeAccessTokenExpired(clearExpiredSession)
     }
   }, [])
 
@@ -169,14 +170,15 @@ export default function App() {
   }
 
   const beginOidcSignIn = async () => {
-    if (!oidcEnabled || !oidcManager) {
+    const manager = oidcManager
+    if (!oidcEnabled || !manager) {
       setLoginError(oidcConfigurationError || 'OIDC sign-in is not configured.')
       return
     }
     setConnecting(true)
     setLoginError('')
     try {
-      await oidcManager.signinRedirect()
+      await manager.signinRedirect()
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : 'Could not contact the identity provider.')
       setConnecting(false)
@@ -189,11 +191,12 @@ export default function App() {
   }
 
   const disconnect = () => {
-    if (oidcEnabled && oidcManager) {
+    const manager = oidcManager
+    if (oidcEnabled && manager) {
       setCredentials(null)
       setApi(null)
       setNotice(null)
-      void oidcManager.signoutRedirect().catch((error) => {
+      void manager.signoutRedirect().catch((error) => {
         setLoginError(error instanceof Error ? error.message : 'The identity-provider sign-out failed.')
       })
       return
