@@ -4,7 +4,7 @@
 
 The repository is a tested engineering portfolio/demo system. It is **not approved for real payment authorization, settlement, or production banking traffic**. A green CI run proves only the scenarios exercised by the automated tests; it does not establish operational resilience, regulatory compliance, fraud-model performance, or security under real deployment conditions.
 
-The local Docker Compose topology intentionally uses single-instance services and plaintext internal protocols for developer use. The administrator account used by the default local profile is an environment-configured, in-memory HTTP Basic account. The `production` backend profile supports JWT bearer validation, but the React UI is still configured for the local Basic demo and is not approved for production use. These are not a production-ready end-to-end identity or high-availability design.
+The local Docker Compose topology intentionally uses single-instance services and plaintext internal protocols for developer use. The default local profile uses an environment-configured, in-memory HTTP Basic account. The `production` backend profile validates JWT bearer tokens, and the React console supports OIDC Authorization Code + PKCE when configured. Real use still requires a production IdP, exact issuer/JWKS/audience alignment, registered redirect URIs and deployment verification. The local Compose topology remains development-only.
 
 ## Hardening included in the source branch
 
@@ -22,7 +22,7 @@ The local Docker Compose topology intentionally uses single-instance services an
 
 ### Identity and access control
 - Configure the production resource server with the organization's issuer URL, JWKS endpoint and API audience; ensure the issuer emits short-lived signed access tokens containing the approved `roles` claim.
-- Implement and test the browser OIDC Authorization Code + PKCE login client; the current React console still uses the development HTTP Basic client and must not be deployed in production.
+- Configure and verify the OIDC provider's public SPA client: Authorization Code + PKCE, exact redirect/logout URIs, required API audience and a `roles` claim in the access token.
 - Require MFA, individual named accounts, role/permission mapping, access reviews, credential revocation, and immutable authentication/audit logs.
 - Protect administrative access behind a trusted network boundary and an API gateway. Never expose the development Vite server.
 
@@ -54,7 +54,7 @@ The local Docker Compose topology intentionally uses single-instance services an
 ## Release acceptance checklist
 
 - [ ] Production OIDC provider configured and signed JWT issuer/audience/role claims verified.
-- [ ] React console uses a tested Authorization Code + PKCE flow and never sends HTTP Basic credentials in production.
+- [ ] Verify the production IdP integration, redirect URIs, sign-out endpoint, token renewal/expiry behavior and access-token role claims in the deployed environment.
 - [ ] TLS, private networking, gateway rate limiting and secrets management deployed.
 - [ ] Database/Kafka/Redis HA, backups and restore drills verified.
 - [ ] All dependency and container advisories reviewed and resolved or risk-accepted.
