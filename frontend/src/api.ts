@@ -1,4 +1,6 @@
 export type Credentials = { username: string; password: string }
+export type BearerAuthentication = { accessToken: string }
+type ApiAuthentication = Credentials | BearerAuthentication
 
 function basicAuthorization(credentials: Credentials): string {
   const bytes = new TextEncoder().encode(`${credentials.username}:${credentials.password}`)
@@ -19,17 +21,30 @@ async function readError(response: Response): Promise<string> {
 }
 
 export class ApiClient {
-  constructor(private readonly credentials: Credentials) {}
+  constructor(private readonly authentication: ApiAuthentication) {}
+
+  private usesBearerAuthentication(): boolean {
+    return 'accessToken' in this.authentication
+  }
 
   private headers(extra?: HeadersInit): Headers {
     const headers = new Headers(extra)
-    headers.set('Authorization', basicAuthorization(this.credentials))
+    if (this.usesBearerAuthentication()) {
+      const token = this.authentication.accessToken.trim()
+      if (!token) throw new Error('The OIDC access token is missing.')
+      headers.set('Authorization', `Bearer ${token}`)
+    } else {
+      headers.set('Authorization', basicAuthorization(this.authentication))
+    }
     headers.set('Accept', 'application/json')
     headers.set('X-Requested-With', 'XMLHttpRequest')
     return headers
   }
 
   private async csrfHeader(): Promise<[string, string] | null> {
+    // Production bearer tokens are explicitly attached to requests, not ambient cookies.
+    if (this.usesBearerAuthentication()) return null
+
     const response = await fetch('/api/v1/csrf', {
       method: 'GET',
       credentials: 'include',
