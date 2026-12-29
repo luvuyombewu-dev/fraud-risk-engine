@@ -102,37 +102,17 @@ jobs:
     name: Frontend security audit, type-check and production build (Node 24 LTS)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: write
 
     steps:
       - name: Check out source
         uses: actions/checkout@v7.0.1
 
-      - name: Set up Node.js 22
+      - name: Set up Node.js 24 LTS
         uses: actions/setup-node@v7.2.0
         with:
           node-version: '24.24.0'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Resolve patched frontend dependency lock
-        working-directory: frontend
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Commit refreshed lockfile on the project branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/project-structure'
-        run: |
-          if git diff --quiet -- frontend/package-lock.json; then
-            echo "Frontend lockfile is already synchronized."
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add frontend/package-lock.json
-          git commit -m "chore(frontend): refresh patched dependency lockfile [skip ci]"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Install locked dependencies
         working-directory: frontend
