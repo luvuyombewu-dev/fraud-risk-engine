@@ -29,7 +29,7 @@ export class ApiClient {
 
   private headers(extra?: HeadersInit): Headers {
     const headers = new Headers(extra)
-    if (this.usesBearerAuthentication()) {
+    if ('accessToken' in this.authentication) {
       const token = this.authentication.accessToken.trim()
       if (!token) throw new Error('The OIDC access token is missing.')
       headers.set('Authorization', `Bearer ${token}`)
