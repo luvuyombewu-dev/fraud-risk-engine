@@ -47,11 +47,21 @@ It:
 4. Installs the locked frontend dependencies with Node 24.24.0, runs `npm audit --audit-level=high`, then type-checks and builds with Vite 8.
 5. Checks that local secret files, dependencies and generated build/cache/log files are not tracked.
 
-**Latest observed result on 29 December 2026:** CI passed for commit `20340fee49647e92752d347564625bbf9e38a24b` on both the push and pull-request events. The [push run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52597867221) and [pull-request run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52597875418) both completed successfully. Maven reported **135 tests, 0 failures, 0 errors and 0 skipped**. PostgreSQL, Redis and Kafka readiness checks passed. The frontend dependency audit, TypeScript check and Vite 8 production build passed on Node 24.24.0, and repository hygiene passed.
+**Latest observed result on 29 December 2026:** CI passed for commit `6fbbe82bb841c1bb486cb45d552f33ae24758463` on both push and pull-request events. The [push run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52604533513) and [pull-request run](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52604542821) completed successfully. Maven reported **148 tests, 0 failures, 0 errors and 0 skipped**. PostgreSQL, Redis and Kafka readiness checks passed. The non-root backend container image built successfully. The frontend dependency audit, TypeScript check and Vite 8 production build passed on Node 24.24.0; repository hygiene passed.
 
-The suite includes customer/transaction access-control tests, public intake CSRF behavior, default-deny routing, health probes, concurrent idempotency, outbox/Kafka and velocity/Kafka end-to-end processing, historical replay velocity isolation, investigation tests and administrator security integration tests.
+The suite includes transaction idempotency concurrency, customer/transaction authorization, default-deny routing, public intake CSRF behavior, production bearer-role enforcement, OIDC HTTPS endpoint validation, outbox/Kafka and velocity/Kafka end-to-end processing, replay velocity isolation, investigation workflows and health-probe checks.
 
 CI uses synthetic test-only credentials. It does not read or upload a developer's local `.env` file.
+
+## Backend container image
+
+Build from the repository root:
+
+```bash
+docker build --file backend/Dockerfile --tag fraud-risk-engine:local backend
+```
+
+CI builds this same multi-stage image after backend tests. The runtime stage uses a Java 21 JRE and runs as UID/GID 10001. Container deployment must inject production profile and infrastructure settings at runtime.
 
 ## Frontend build
 
@@ -75,8 +85,10 @@ npm run dev
 1. Confirm unauthenticated customer and transaction creation is accepted by the security layer and proceeds to request validation.
 2. Confirm customer listing, lookup, suspension and closure require the risk-admin role.
 3. Confirm transaction lookup and manual evaluation require the risk-admin role.
-4. Confirm protected state-changing requests reject missing CSRF tokens and accept valid tokens.
-5. Confirm all administrative endpoints reject unauthenticated and non-admin principals.
+4. In the local Basic profile, confirm protected state-changing requests reject missing CSRF tokens and accept valid tokens.
+5. In the production profile, confirm Basic authentication is rejected and an audience-valid signed JWT with `RISK_ADMIN` is accepted.
+6. Confirm production OIDC issuer/JWKS values require HTTPS and the SPA callback/logout URLs are same-origin.
+7. Confirm all administrative endpoints reject unauthenticated and non-admin principals.
 
 ### A. Customer and transaction intake
 
@@ -151,7 +163,7 @@ npm run dev
 5. Verify mobile/small-screen layouts, loading states, empty states, and error handling.
 6. Sign out and verify the active API client/session state is cleared.
 
-**Browser acceptance remains outstanding:** The earlier Chrome attempt returned HTTP 401 even though credential-based curl and Node.js requests through the same Vite proxy returned HTTP 200. The login form has since been changed to read the submitted username and password directly from the form using `FormData`, including explicit `name` attributes for both controls. This change passed the production build, but it has not yet been verified in the developer's actual Chrome session. Do not change the authentication or CSRF configuration unless a real browser test provides evidence that it is needed.
+**Browser acceptance remains outstanding:** The console now offers local HTTP Basic demo sign-in and production OIDC Authorization Code + PKCE sign-in. The OIDC flow keeps access tokens in memory, rejects insecure non-loopback identity endpoints and requires callback/logout URLs on the application's own origin. The provider's actual client registration, token audience/roles, CORS, browser callback, sign-out and expiry behavior have not been verified in a real Chrome session. CI build success is not evidence of IdP integration or browser acceptance.
 
 ## Evidence to retain
 

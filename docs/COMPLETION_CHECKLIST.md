@@ -34,30 +34,31 @@ This document separates code present in the repository from checks that have act
 ## GitHub Actions verification (29 December 2026)
 
 Latest full verification passed for both push and pull-request events on commit
-`20340fee49647e92752d347564625bbf9e38a24b`.
+`6fbbe82bb841c1bb486cb45d552f33ae24758463`.
 
-- [x] Backend `./mvnw verify`: **135 tests, 0 failures, 0 errors, 0 skipped**; Maven reported `BUILD SUCCESS`.
-- [x] PostgreSQL 18.7, Redis 8.10.3 and Kafka 4.2.2 started and passed CI readiness checks.
+- [x] Backend `./mvnw verify`: **148 tests, 0 failures, 0 errors, 0 skipped**; Maven reported `BUILD SUCCESS`.
+- [x] PostgreSQL 18.7, Redis 8.10.3 and Kafka 4.2.2 started and passed readiness checks.
 - [x] Outbox/Kafka and velocity/Kafka end-to-end tests passed.
-- [x] Replay regression test passed: historical velocity evaluation reads PostgreSQL without reading or modifying the live Redis index.
-- [x] Administrator security tests passed, including public intake CSRF handling, default-deny routing, role enforcement and the liveness probe.
-- [x] Frontend dependency installation, `npm audit --audit-level=high`, TypeScript check and Vite 8 production build passed on Node 24.24.0.
+- [x] Replay regression coverage verifies historical velocity reads PostgreSQL without reading or modifying the live Redis index.
+- [x] Local and production security tests passed, including role enforcement, Basic-auth rejection in production, HTTPS OIDC endpoint validation, same-origin SPA redirect validation, default-deny routing and CSRF behavior.
+- [x] Frontend `npm ci`, `npm audit --audit-level=high`, TypeScript checking and Vite 8 production build passed on Node 24.24.0.
+- [x] Multi-stage Java 21 backend container image built successfully; runtime image uses a dedicated non-root UID/GID.
 - [x] Repository hygiene passed; local secrets and generated files are not tracked.
 
-Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52597867221) · [pull-request workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52597875418).
+Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52604533513) · [pull-request workflow](https://github.com/luvuyombewu-dev/fraud-risk-engine/actions/runs/52604542821).
 
 
 ## Remaining acceptance work
 
-- [ ] Verify administrator login in the developer's actual Chrome/browser session. The form now reads named username/password controls with `FormData`; this code change passed CI, but browser acceptance has not yet been observed.
-- [ ] Verify all five frontend screens against the live local APIs.
+- [ ] Verify the local demo login and production OIDC Authorization Code + PKCE sign-in in a real browser using a registered identity provider, including redirect/callback, sign-out and token-expiry behavior.
+- [ ] Verify all five frontend screens against live APIs in Chrome, including responsive layout, empty/loading/error states and role restrictions.
 - [ ] Verify rule-set create/validate/publish/activate/rollback/retire actions through the UI; controls now follow the selected version's lifecycle state.
 - [ ] Verify investigation assignment, notes and resolution through the UI.
 - [ ] Verify replay submission, completion, paginated results and the non-mutation of live decisions through the UI; backend replay/velocity isolation is covered by automated regression tests.
 - [ ] Verify dashboard summary and transaction-history screens display live database-backed values.
 - [x] Upgrade the identified Spring Boot, PostgreSQL and Vite dependency versions; the current frontend dependency audit passes with no high-severity finding.
 - [ ] Run a bounded replay performance test near the 5,000-transaction limit; replay currently runs synchronously in one database transaction.
-- [ ] Perform a clean local restart and repeat the infrastructure/backend/frontend smoke checks.
+- [ ] Perform a clean local restart and repeat the infrastructure/backend/frontend smoke checks on the developer's Windows working copy.
 
 ## Verification rules
 
@@ -71,6 +72,6 @@ Run evidence: [push workflow](https://github.com/luvuyombewu-dev/fraud-risk-engi
 
 - [x] Main source, database migrations, tests, frontend and project documentation committed to `fix/project-structure`.
 - [x] `.env`, dependency directories, build output and TypeScript build cache excluded from Git.
-- [x] GitHub Actions backend, frontend security-audit/build and repository-hygiene jobs passed on commit `20340fee49647e92752d347564625bbf9e38a24b` with 135 backend tests.
+- [x] GitHub Actions backend (148 tests), frontend security audit/build, backend container build and repository-hygiene jobs passed on commit `6fbbe82bb841c1bb486cb45d552f33ae24758463`.
 - [x] Draft pull request #2 opened from `fix/project-structure` to `main`; it is mergeable and not merged.
 - [ ] Complete the remaining real-browser and UI acceptance checks before marking the project fully complete.
