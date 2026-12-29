@@ -77,6 +77,16 @@ PostgreSQL is the durable source of truth. Redis is used for velocity activity i
 - Node.js 24 LTS and npm.
 - Git and Git Bash.
 
+## Container image build
+
+The backend runtime image is multi-stage and runs as UID/GID `10001`. Build it from the repository root:
+
+```bash
+docker build --file backend/Dockerfile --tag fraud-risk-engine:local backend
+```
+
+The image requires deployment-time configuration for PostgreSQL, Redis, Kafka and the production OIDC issuer/JWKS/audience values. Activate `SPRING_PROFILES_ACTIVE=production` and run behind an HTTPS ingress that routes `/api` to the backend. The container does not package or start stateful dependencies; use managed database, Redis and Kafka services in a production deployment.
+
 ## Local setup
 
 Clone the repository and create a local environment file:
