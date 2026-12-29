@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Activity, AlertCircle, ArrowUpRight, BookOpen, CheckCircle2, ChevronDown,
   ChevronRight, CircleHelp, ClipboardList, Clock3, Database, FileClock, Filter,
@@ -70,6 +70,7 @@ export default function App() {
   const [api, setApi] = useState<ApiClient | null>(null)
   const [notice, setNotice] = useState<{ type: 'error' | 'success'; message: string } | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const oidcCallbackPromise = useRef<Promise<User> | null>(null)
 
   const activateOidcUser = (user: User) => {
     if (user.expired || !user.access_token) {
@@ -105,7 +106,10 @@ export default function App() {
       setConnecting(true)
       try {
         if (window.location.pathname === '/auth/callback') {
-          const user = await oidcManager.signinRedirectCallback()
+          // React StrictMode replays effects in development; share one callback
+          // exchange so the one-time OIDC state cannot be consumed twice.
+          oidcCallbackPromise.current ??= oidcManager.signinRedirectCallback()
+          const user = await oidcCallbackPromise.current
           window.history.replaceState({}, document.title, '/')
           if (active) activateOidcUser(user)
           return
