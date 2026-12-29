@@ -67,9 +67,10 @@ public class RiskAdminSecurityConfiguration {
             return false;
         }
 
-        String path = request.getServletPath();
-        return "/api/v1/customers".equals(path)
-                || "/api/v1/transactions".equals(path);
+        return request.getRequestURI().endsWith("/api/v1/customers")
+                || request.getServletPath().endsWith("/api/v1/customers")
+                || request.getRequestURI().endsWith("/api/v1/transactions")
+                || request.getServletPath().endsWith("/api/v1/transactions");
     }
 
     @Bean
